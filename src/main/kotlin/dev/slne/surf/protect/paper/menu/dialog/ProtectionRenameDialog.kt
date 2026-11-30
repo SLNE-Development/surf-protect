@@ -184,6 +184,18 @@ private fun handleRename(player: Player, newName: String, protection: RegionInfo
                     )
                 )
             }
+
+            is TransactionResult.CurrencyDisabled -> {
+                player.showDialog(
+                    noticeDialog(
+                        title = text("Währung deaktiviert", Colors.ERROR),
+                        notice = text(
+                            "Diese Währung ist derzeit deaktiviert. Bitte versuche es später erneut.",
+                            Colors.ERROR
+                        )
+                    )
+                )
+            }
         }
     }
 }
