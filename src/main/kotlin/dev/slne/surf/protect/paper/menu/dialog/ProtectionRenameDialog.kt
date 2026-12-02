@@ -12,9 +12,9 @@ import dev.slne.surf.protect.paper.menu.util.protectColored
 import dev.slne.surf.protect.paper.plugin
 import dev.slne.surf.protect.paper.region.info.ProtectionFlagInfo
 import dev.slne.surf.protect.paper.region.info.RegionInfo
-import dev.slne.surf.transaction.api.currency.Currency
-import dev.slne.surf.transaction.api.transaction.TransactionResult
-import dev.slne.surf.transaction.api.user.transactionUser
+import dev.slne.surf.core.api.transaction.currency.Currency
+import dev.slne.surf.core.api.transaction.TransactionResult
+import dev.slne.surf.core.api.transaction.user.transactionUser
 import io.papermc.paper.registry.data.dialog.DialogBase
 import kotlinx.coroutines.withContext
 import org.bukkit.entity.Player
@@ -191,6 +191,18 @@ private fun handleRename(player: Player, newName: String, protection: RegionInfo
                         title = text("Währung deaktiviert", Colors.ERROR),
                         notice = text(
                             "Diese Währung ist derzeit deaktiviert. Bitte versuche es später erneut.",
+                            Colors.ERROR
+                        )
+                    )
+                )
+            }
+
+            is TransactionResult.TransfersLocked -> {
+                player.showDialog(
+                    noticeDialog(
+                        title = text("Transaktionen gesperrt", Colors.ERROR),
+                        notice = text(
+                            "Transaktionen mit dieser Währung sind derzeit gesperrt. Bitte versuche es später erneut.",
                             Colors.ERROR
                         )
                     )

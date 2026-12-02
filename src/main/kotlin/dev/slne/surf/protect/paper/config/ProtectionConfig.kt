@@ -4,7 +4,7 @@ import dev.slne.surf.api.core.config.constraints.PositiveNumber
 import dev.slne.surf.api.core.config.constraints.Range
 import dev.slne.surf.api.paper.extensions.server
 import dev.slne.surf.protect.paper.util.getGroupPrefix
-import dev.slne.surf.transaction.api.currency.Currency
+import dev.slne.surf.core.api.transaction.currency.Currency
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.MiniMessage
 import org.bukkit.Location
