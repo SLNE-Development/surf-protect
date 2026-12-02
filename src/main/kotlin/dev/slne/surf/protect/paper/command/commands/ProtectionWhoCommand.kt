@@ -2,11 +2,12 @@ package dev.slne.surf.protect.paper.command.commands
 
 import dev.jorel.commandapi.kotlindsl.commandAPICommand
 import dev.jorel.commandapi.kotlindsl.playerExecutor
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.protect.paper.message.Messages
 import dev.slne.surf.protect.paper.permission.ProtectPermissionRegistry
 import dev.slne.surf.protect.paper.region.info.RegionInfo
 import dev.slne.surf.protect.paper.util.getProtectedRegions
+import dev.slne.surf.protect.paper.util.language
+import dev.slne.surf.protect.paper.util.sendTranslated
 
 fun protectionWhoCommand() = commandAPICommand("pwho") {
     withPermission(ProtectPermissionRegistry.PROTECTION_WHO_COMMAND)
@@ -15,14 +16,12 @@ fun protectionWhoCommand() = commandAPICommand("pwho") {
         val regions = loc.getProtectedRegions()
 
         if (regions.isEmpty()) {
-            player.sendText {
-                appendErrorPrefix()
-                error("Du stehst in keiner von einem Spieler gesicherten Region.")
-            }
+            player.sendTranslated("protect.who.not-in-region")
         }
 
+        val language = player.language()
         regions.forEach { region ->
-            player.sendMessage(Messages.Command.PWho.renderInfo(RegionInfo(region)))
+            player.sendMessage(Messages.Command.PWho.renderInfo(language, RegionInfo(region)))
         }
     }
 }

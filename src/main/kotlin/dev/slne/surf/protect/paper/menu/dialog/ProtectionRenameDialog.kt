@@ -2,17 +2,15 @@ package dev.slne.surf.protect.paper.menu.dialog
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
-import dev.slne.surf.api.core.messages.Colors
-import dev.slne.surf.api.core.messages.adventure.text
 import dev.slne.surf.api.core.util.toCharSet
 import dev.slne.surf.api.paper.dialog.*
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.protect.paper.config
-import dev.slne.surf.protect.paper.menu.util.protectColored
 import dev.slne.surf.protect.paper.plugin
 import dev.slne.surf.protect.paper.region.info.ProtectionFlagInfo
 import dev.slne.surf.protect.paper.region.info.RegionInfo
-import dev.slne.surf.core.api.transaction.currency.Currency
+import dev.slne.surf.protect.paper.util.translate
+import dev.slne.surf.protect.paper.util.translateProtectColored
 import dev.slne.surf.core.api.transaction.TransactionResult
 import dev.slne.surf.core.api.player.SurfPlayer
 import io.papermc.paper.registry.data.dialog.DialogBase
@@ -21,28 +19,39 @@ import org.bukkit.entity.Player
 
 @OptIn(NmsUseWithCaution::class)
 @Suppress("UnstableApiUsage")
-fun protectionRenameDialog(protection: RegionInfo, afterRename: () -> Unit) = dialog {
+fun protectionRenameDialog(language: String, protection: RegionInfo, afterRename: () -> Unit) = dialog {
     base {
         afterAction(DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
         title {
-            protectColored("Grundstück umbenennen...")
+            append(translateProtectColored(language, "protect.dialog.rename.title"))
         }
         body {
             plainMessage {
-                protectColored("Gib den neuen Namen für dein Grundstück ein.")
+                append(translateProtectColored(language, "protect.dialog.rename.prompt"))
                 appendNewline()
                 appendNewline {
-                    warning("Dieser Vorgang kostet dich ")
-                    append(config.currency.currency.format(config.protection.renamePrice.toDouble()))
-                    warning("!")
+                    append(
+                        translate(
+                            language,
+                            "protect.dialog.rename.cost",
+                            "price" to config.currency.currency.format(config.protection.renamePrice.toDouble())
+                        )
+                    )
                 }
                 appendNewline {
-                    warning("Der Name muss zwischen ${config.protection.minNameLength} und ${config.protection.maxNameLength} Zeichen lang sein!")
+                    append(
+                        translate(
+                            language,
+                            "protect.dialog.rename.length",
+                            "min" to config.protection.minNameLength,
+                            "max" to config.protection.maxNameLength
+                        )
+                    )
                 }
             }
             input {
                 text("new_name") {
-                    label { text("Neuer Name") }
+                    label { append(translate(language, "protect.dialog.rename.name-label")) }
                     maxLength(config.protection.maxNameLength)
                     initial(protection.name)
                 }
@@ -53,17 +62,17 @@ fun protectionRenameDialog(protection: RegionInfo, afterRename: () -> Unit) = di
     type {
         confirmation {
             no {
-                label { error("Abbrechen") }
+                label { append(translate(language, "protect.common.cancel")) }
                 action {
                     playerCallback { it.clearDialogs(true) }
                 }
             }
             yes {
-                label { success("Umbenennen") }
+                label { append(translate(language, "protect.dialog.rename.rename")) }
                 action {
                     customPlayerClick { context, player ->
                         val newName = context.getText("new_name") ?: ""
-                        handleRename(player, newName, protection, afterRename)
+                        handleRename(language, player, newName, protection, afterRename)
                     }
                 }
             }
@@ -75,53 +84,47 @@ private val chars = (('a'..'z') + ('A'..'Z') + ('0'..'9') + listOf(' ', '_', '-'
 
 @Suppress("UnstableApiUsage")
 @OptIn(NmsUseWithCaution::class)
-private fun handleRename(player: Player, newName: String, protection: RegionInfo, afterRename: () -> Unit) {
-    if (newName.length < config.protection.minNameLength) {
+private fun handleRename(
+    language: String,
+    player: Player,
+    newName: String,
+    protection: RegionInfo,
+    afterRename: () -> Unit
+) {
+    fun showNotice(titleKey: String, noticeKey: String, vararg placeholders: Pair<String, Any?>) {
         player.showDialog(
             noticeDialog(
-                title = text("Ungültiger Name", Colors.ERROR),
-                notice = text(
-                    "Der Name muss mindestens ${config.protection.minNameLength} Zeichen lang sein!",
-                    Colors.ERROR
-                )
+                title = translate(language, titleKey),
+                notice = translate(language, noticeKey, *placeholders)
             )
+        )
+    }
+
+    if (newName.length < config.protection.minNameLength) {
+        showNotice(
+            "protect.dialog.rename.invalid-title",
+            "protect.dialog.rename.too-short",
+            "min" to config.protection.minNameLength
         )
         return
     }
 
     if (newName.length > config.protection.maxNameLength) {
-        player.showDialog(
-            noticeDialog(
-                title = text("Ungültiger Name", Colors.ERROR),
-                notice = text(
-                    "Der Name darf maximal ${config.protection.maxNameLength} Zeichen lang sein!",
-                    Colors.ERROR
-                )
-            )
+        showNotice(
+            "protect.dialog.rename.invalid-title",
+            "protect.dialog.rename.too-long",
+            "max" to config.protection.maxNameLength
         )
         return
     }
 
     if (protection.name == newName) {
-        player.showDialog(
-            noticeDialog(
-                title = text("Ungültiger Name", Colors.ERROR),
-                notice = text("Der neue Name ist identisch mit dem alten Name!", Colors.ERROR)
-            )
-        )
+        showNotice("protect.dialog.rename.invalid-title", "protect.dialog.rename.same-name")
         return
     }
 
     if (newName.any { !chars.contains(it) }) {
-        player.showDialog(
-            noticeDialog(
-                title = text("Ungültiger Name", Colors.ERROR),
-                notice = text(
-                    "Der Name darf nur aus Buchstaben, Zahlen, Leerzeichen, Unterstrichen und Bindestrichen bestehen!",
-                    Colors.ERROR
-                )
-            )
-        )
+        showNotice("protect.dialog.rename.invalid-title", "protect.dialog.rename.invalid-characters")
         return
     }
 
@@ -132,80 +135,30 @@ private fun handleRename(player: Player, newName: String, protection: RegionInfo
         )
 
         when (result) {
-            is TransactionResult.DatabaseError -> {
-                player.showDialog(
-                    noticeDialog(
-                        title = text("Unbekannter Fehler", Colors.ERROR),
-                        notice = text(
-                            "Es ist ein Fehler bei der Transaktion aufgetreten. Bitte versuche es später erneut.",
-                            Colors.ERROR
-                        )
-                    )
-                )
-            }
+            is TransactionResult.DatabaseError ->
+                showNotice("protect.dialog.rename.unknown-error-title", "protect.dialog.rename.unknown-error")
 
-            is TransactionResult.ReceiverInsufficientFunds, TransactionResult.SenderInsufficientFunds -> {
-                player.showDialog(
-                    noticeDialog(
-                        title = text("Nicht genügend Geld", Colors.ERROR),
-                        notice = text(
-                            "Du hast nicht genügend Geld, um diesen Vorgang durchzuführen!",
-                            Colors.ERROR
-                        )
-                    )
-                )
-            }
+            is TransactionResult.ReceiverInsufficientFunds, TransactionResult.SenderInsufficientFunds ->
+                showNotice("protect.dialog.rename.insufficient-funds-title", "protect.dialog.rename.insufficient-funds")
 
             is TransactionResult.Success -> {
                 protection.setProtectionInfoToRegion(ProtectionFlagInfo(newName))
 
-                player.showDialog(
-                    noticeDialog(
-                        title = text("Erfolgreich", Colors.SUCCESS),
-                        notice = text("Du hast dein Grundstück erfolgreich umbenannt!", Colors.SUCCESS)
-                    )
-                )
+                showNotice("protect.dialog.rename.success-title", "protect.dialog.rename.success")
 
                 withContext(plugin.entityDispatcher(player)) {
                     afterRename()
                 }
             }
 
-            is TransactionResult.TransferSuccess -> {
-                player.showDialog(
-                    noticeDialog(
-                        title = text("???", Colors.ERROR),
-                        notice = text(
-                            "Diese Nachricht solltest du nicht sehen... Bitte melde diesen Fehler einem Teammitglied!",
-                            Colors.ERROR
-                        )
-                    )
-                )
-            }
+            is TransactionResult.TransferSuccess ->
+                showNotice("protect.dialog.rename.unexpected-title", "protect.dialog.rename.unexpected")
 
-            is TransactionResult.CurrencyDisabled -> {
-                player.showDialog(
-                    noticeDialog(
-                        title = text("Währung deaktiviert", Colors.ERROR),
-                        notice = text(
-                            "Diese Währung ist derzeit deaktiviert. Bitte versuche es später erneut.",
-                            Colors.ERROR
-                        )
-                    )
-                )
-            }
+            is TransactionResult.CurrencyDisabled ->
+                showNotice("protect.dialog.rename.currency-disabled-title", "protect.dialog.rename.currency-disabled")
 
-            is TransactionResult.TransfersLocked -> {
-                player.showDialog(
-                    noticeDialog(
-                        title = text("Transaktionen gesperrt", Colors.ERROR),
-                        notice = text(
-                            "Transaktionen mit dieser Währung sind derzeit gesperrt. Bitte versuche es später erneut.",
-                            Colors.ERROR
-                        )
-                    )
-                )
-            }
+            is TransactionResult.TransfersLocked ->
+                showNotice("protect.dialog.rename.transfers-locked-title", "protect.dialog.rename.transfers-locked")
         }
     }
 }

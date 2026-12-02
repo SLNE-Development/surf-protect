@@ -6,6 +6,8 @@ import dev.slne.surf.api.core.messages.adventure.buildText
 import dev.slne.surf.hud.api.hud
 import dev.slne.surf.protect.paper.region.info.RegionInfo
 import dev.slne.surf.protect.paper.util.getProtectedRegions
+import dev.slne.surf.protect.paper.util.language
+import dev.slne.surf.protect.paper.util.translatePlain
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.entity.Player
 
@@ -16,7 +18,7 @@ object HudManager {
         val currentRegion = region ?: player.location.getProtectedRegions(false).firstOrNull()
 
         val text = if (currentRegion == null || currentRegion.id == ProtectedRegion.GLOBAL_REGION) {
-            "Wilderness"
+            translatePlain(player.language(), "protect.common.wilderness")
         } else {
             RegionInfo(currentRegion).name
         }

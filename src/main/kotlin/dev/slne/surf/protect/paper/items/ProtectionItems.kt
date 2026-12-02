@@ -15,6 +15,7 @@ import dev.slne.surf.protect.paper.region.ProtectionRegion
 import dev.slne.surf.protect.paper.region.visual.MarkerCache
 import dev.slne.surf.protect.paper.user.ProtectionUser
 import dev.slne.surf.protect.paper.util.isInProtectionRegion
+import dev.slne.surf.protect.paper.util.translate
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.event.block.BlockBreakEvent
@@ -22,15 +23,8 @@ import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.ItemStack
 
-enum class ProtectionItems(val id: String, template: ItemStack, val cancelEvent: Boolean = true) {
-    ACCEPT(id = "accept", template = buildItem(Material.LIME_CONCRETE) {
-        displayName { primary("Kaufen") }
-        buildLore {
-            line { }
-            line { info("Kaufe das Grundstück") }
-            line { }
-        }
-    }) {
+enum class ProtectionItems(val id: String, val material: Material, val cancelEvent: Boolean = true) {
+    ACCEPT(id = "accept", material = Material.LIME_CONCRETE) {
         override suspend fun handleInteract(
             user: ProtectionUser,
             regionCreation: ProtectionRegion,
@@ -39,14 +33,7 @@ enum class ProtectionItems(val id: String, template: ItemStack, val cancelEvent:
             regionCreation.finishProtection()
         }
     },
-    CANCEL_PROTECTION(id = "cancel", template = buildItem(Material.RED_CONCRETE) {
-        displayName { error("Abbrechen") }
-        buildLore {
-            line { }
-            line { info("Beende die Grundstückserstellung.") }
-            line { }
-        }
-    }) {
+    CANCEL_PROTECTION(id = "cancel", material = Material.RED_CONCRETE) {
         override suspend fun handleInteract(
             user: ProtectionUser,
             regionCreation: ProtectionRegion,
@@ -55,14 +42,7 @@ enum class ProtectionItems(val id: String, template: ItemStack, val cancelEvent:
             regionCreation.cancelProtection()
         }
     },
-    MARKER(id = "marker", cancelEvent = false, template = buildItem(Material.REDSTONE_TORCH) {
-        displayName { primary("Marker") }
-        buildLore {
-            line { }
-            line { info("Platziere die Marker um dein Grundstück zu definieren.") }
-            line { }
-        }
-    }) {
+    MARKER(id = "marker", material = Material.REDSTONE_TORCH, cancelEvent = false) {
         override fun handleBlockBreak(user: ProtectionUser, event: BlockBreakEvent) {
             val block = event.block
             val marker = MarkerCache.get(block.location.toBlock()) ?: return
@@ -108,11 +88,17 @@ enum class ProtectionItems(val id: String, template: ItemStack, val cancelEvent:
         }
     };
 
-    val item: ItemStack by lazy {
-        template.apply {
-            editPersistentDataContainer { pdc ->
-                pdc.set(namespacedKey, pdcType, this@ProtectionItems)
-            }
+    /** The hotbar item, named and described in [language]. */
+    fun item(language: String): ItemStack = buildItem(material) {
+        displayName { append(translate(language, "protect.item.$id.name")) }
+        buildLore {
+            line { }
+            line { append(translate(language, "protect.item.$id.lore")) }
+            line { }
+        }
+    }.apply {
+        editPersistentDataContainer { pdc ->
+            pdc.set(namespacedKey, pdcType, this@ProtectionItems)
         }
     }
 

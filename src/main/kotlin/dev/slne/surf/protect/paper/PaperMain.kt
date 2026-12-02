@@ -24,6 +24,7 @@ import dev.slne.surf.protect.paper.papi.PapiExpansion
 import dev.slne.surf.protect.paper.region.flags.ProtectionFlagsRegistry
 import dev.slne.surf.protect.paper.user.ProtectionUserManager
 import dev.slne.surf.protect.paper.util.getRegionManagerOrNull
+import dev.slne.surf.protect.paper.util.registerTranslations
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
@@ -35,6 +36,7 @@ class PaperMain : SuspendingJavaPlugin() {
 
     override suspend fun onLoadAsync() {
         metrics = Metrics(this, 26498)
+        registerTranslations()
         ProtectionFlagsRegistry.registerFlags()
 
         protectionMainView.register()

@@ -8,8 +8,9 @@ import dev.jorel.commandapi.arguments.Argument
 import dev.jorel.commandapi.arguments.ArgumentSuggestions
 import dev.jorel.commandapi.arguments.CustomArgument
 import dev.jorel.commandapi.arguments.StringArgument
-import dev.slne.surf.api.core.messages.adventure.buildText
 import dev.slne.surf.api.core.util.toObjectList
+import dev.slne.surf.protect.paper.util.language
+import dev.slne.surf.protect.paper.util.translate
 import dev.slne.surf.protect.paper.region.flags.ProtectionFlagsRegistry
 
 
@@ -19,10 +20,8 @@ class ProtectionArgument(nodeName: String) :
             .filter { it.getFlag(ProtectionFlagsRegistry.SURF_PROTECTION) != null }
             .firstOrNull { it.id == info.input }
             ?: throw CustomArgumentException.fromAdventureComponent(
-                buildText {
-                    appendErrorPrefix()
-                    error("Das Grundstück wurde nicht gefunden.")
-                })
+                translate(info.sender().language(), "protect.admin.not-found")
+            )
     }) {
     init {
         this.replaceSuggestions(

@@ -14,6 +14,7 @@ import dev.slne.surf.protect.paper.message.Messages
 import dev.slne.surf.protect.paper.plugin
 import dev.slne.surf.protect.paper.region.flags.ProtectionFlagsRegistry
 import dev.slne.surf.protect.paper.util.hasBorderCrossingMessagesEnabled
+import dev.slne.surf.protect.paper.util.language
 import org.bukkit.Bukkit
 
 class BorderCrossingHandler(session: Session) : Handler(session) {
@@ -58,7 +59,7 @@ class BorderCrossingHandler(session: Session) : Handler(session) {
             return
         }
 
-        player.sendMessage(Messages.BorderCrossing.borderCrossing(infoFlag.name, entered))
+        player.sendMessage(Messages.BorderCrossing.borderCrossing(player.language(), infoFlag.name, entered))
     }
 
     object Factory : Handler.Factory<BorderCrossingHandler>() {

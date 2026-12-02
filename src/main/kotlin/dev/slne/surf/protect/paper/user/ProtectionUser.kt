@@ -9,9 +9,6 @@ import com.github.shynixn.mccoroutine.folia.launch
 import com.sk89q.worldedit.math.BlockVector2
 import com.sk89q.worldguard.LocalPlayer
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
-import dev.slne.surf.api.core.messages.Colors
-import dev.slne.surf.api.core.messages.CommonComponents
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.paper.extensions.server
 import dev.slne.surf.protect.paper.config
 import dev.slne.surf.protect.paper.config.ProtectionConfig
@@ -20,7 +17,10 @@ import dev.slne.surf.protect.paper.items.ProtectionItems
 import dev.slne.surf.protect.paper.plugin
 import dev.slne.surf.protect.paper.region.ProtectionRegion
 import dev.slne.surf.protect.paper.util.fastCenter
+import dev.slne.surf.protect.paper.util.formatProtectDuration
 import dev.slne.surf.protect.paper.util.isInProtectionRegion
+import dev.slne.surf.protect.paper.util.language
+import dev.slne.surf.protect.paper.util.sendTranslated
 import dev.slne.surf.protect.paper.util.toLocalPlayer
 import dev.slne.surf.core.api.player.SurfPlayer
 import io.papermc.paper.math.Position
@@ -76,55 +76,31 @@ class ProtectionUser(val uuid: UUID) {
 
         when {
             isCreatingRegion -> {
-                player.sendText {
-                    appendErrorPrefix()
-                    error("Du befindest dich bereits im Protection-Mode.")
-                }
+                player.sendTranslated("protect.mode.already-active")
                 return false
             }
 
             !player.location.isInProtectionRegion() -> {
-                player.sendText {
-                    appendErrorPrefix()
-                    error("Du kannst den Protection-Mode hier nicht betreten.")
-                }
+                player.sendTranslated("protect.mode.not-here")
                 return false
             }
 
             protectionModeCooldown.onCooldown -> {
                 val left = protectionModeCooldown.timeLeft.milliseconds
-                player.sendText {
-                    appendErrorPrefix()
-                    error("Du kannst den Protection-Mode erst wieder in ")
-                    append(
-                        CommonComponents.formatTime(
-                            left,
-                            showSeconds = true,
-                            shortForms = false,
-                            separator = Component.text(", ", Colors.VARIABLE_VALUE)
-                        )
-                    )
-                    error(" betreten.")
-                }
+                player.sendTranslated("protect.mode.cooldown", "time" to left.formatProtectDuration(player.language()))
                 return false
             }
 
             !config.protection.canEnterProtectionModeBelowNetherRoofInNether
                     && player.world.environment == World.Environment.NETHER
                     && player.y < player.world.logicalHeight -> {
-                player.sendText {
-                    appendErrorPrefix()
-                    error("Du kannst den Protection-Mode nicht unterhalb der Netherdecke betreten.")
-                }
+                player.sendTranslated("protect.mode.below-nether-roof")
                 return false
             }
 
             @Suppress("DEPRECATION")
             !player.isOnGround -> {
-                player.sendText {
-                    appendErrorPrefix()
-                    error("Du musst auf dem Boden sein, um den Protection-Mode zu betreten.")
-                }
+                player.sendTranslated("protect.mode.not-on-ground")
                 return false
             }
         }
@@ -150,11 +126,12 @@ class ProtectionUser(val uuid: UUID) {
                 isCollidable = false
                 this.worldBorder = worldBorder
 
+                val language = language()
                 with(inventory) {
                     clear()
-                    setItem(0, ProtectionItems.MARKER.item.asQuantity(newRegion.markerCountLeft))
-                    setItem(7, ProtectionItems.ACCEPT.item)
-                    setItem(8, ProtectionItems.CANCEL_PROTECTION.item)
+                    setItem(0, ProtectionItems.MARKER.item(language).asQuantity(newRegion.markerCountLeft))
+                    setItem(7, ProtectionItems.ACCEPT.item(language))
+                    setItem(8, ProtectionItems.CANCEL_PROTECTION.item(language))
                 }
             }
         }
@@ -231,7 +208,7 @@ class ProtectionUser(val uuid: UUID) {
         val regionCreation = this.regionCreation ?: return
 
         withContext(plugin.entityDispatcher(player)) {
-            val item = ProtectionItems.MARKER.item.asQuantity(regionCreation.markerCountLeft)
+            val item = ProtectionItems.MARKER.item(player.language()).asQuantity(regionCreation.markerCountLeft)
             player.inventory.setItem(0, item)
         }
     }
@@ -262,6 +239,17 @@ class ProtectionUser(val uuid: UUID) {
 
     fun sendMessage(message: Component) {
         this.bukkitPlayer?.sendMessage(message)
+    }
+
+    /** Sends the text [key] in the player's language, if the player is online. */
+    fun sendTranslated(key: String, vararg placeholders: Pair<String, Any?>) {
+        this.bukkitPlayer?.sendTranslated(key, *placeholders)
+    }
+
+    /** Sends a message built for the player's language, if the player is online. */
+    fun sendMessage(message: (language: String) -> Component) {
+        val player = this.bukkitPlayer ?: return
+        player.sendMessage(message(player.language()))
     }
 
     fun handleQuit(player: Player) {
