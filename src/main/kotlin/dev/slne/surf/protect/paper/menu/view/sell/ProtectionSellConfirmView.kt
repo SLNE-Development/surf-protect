@@ -88,7 +88,7 @@ fun protectionSellConfirmationDialog(regionInfo: RegionInfo, afterSell: () -> Un
 
                         plugin.launch {
                             val result = player.protectionUser()
-                                .transactionUser
+                                .surfPlayer
                                 .deposit(
                                     regionInfo.retailPrice.roundToInt().toBigDecimal(),
                                     config.currency.currency

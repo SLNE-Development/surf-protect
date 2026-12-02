@@ -510,12 +510,12 @@ class ProtectionRegion(
         }
 
         try {
-            if (protectionUser.transactionUser.balance(currency) < costBD.abs()) {
+            if (protectionUser.surfPlayer.balance(currency) < costBD.abs()) {
                 protectionUser.sendMessage(Messages.Protecting.tooExpensiveToBuy)
                 return
             }
 
-            val result = protectionUser.transactionUser.withdraw(costBD, currency, false)
+            val result = protectionUser.surfPlayer.withdraw(costBD, currency, false)
 
             if (result.success) {
                 tempRegion.protect()

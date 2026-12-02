@@ -4,6 +4,7 @@ import dev.slne.surf.api.core.config.constraints.PositiveNumber
 import dev.slne.surf.api.core.config.constraints.Range
 import dev.slne.surf.api.paper.extensions.server
 import dev.slne.surf.protect.paper.util.getGroupPrefix
+import dev.slne.surf.core.api.transaction.SurfTransactionApi
 import dev.slne.surf.core.api.transaction.currency.Currency
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.MiniMessage
@@ -117,7 +118,7 @@ data class ProtectionConfig(
     data class CurrencyConfig(
         val name: String = "CastCoin"
     ) {
-        val currency: Currency get() = Currency[name] ?: error("Currency with name '$name' not found")
+        val currency: Currency get() = SurfTransactionApi.findCurrency(name) ?: error("Currency with name '$name' not found")
     }
 
     @ConfigSerializable

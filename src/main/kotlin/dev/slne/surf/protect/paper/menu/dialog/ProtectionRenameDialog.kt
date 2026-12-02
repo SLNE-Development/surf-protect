@@ -14,7 +14,7 @@ import dev.slne.surf.protect.paper.region.info.ProtectionFlagInfo
 import dev.slne.surf.protect.paper.region.info.RegionInfo
 import dev.slne.surf.core.api.transaction.currency.Currency
 import dev.slne.surf.core.api.transaction.TransactionResult
-import dev.slne.surf.core.api.transaction.user.transactionUser
+import dev.slne.surf.core.api.player.SurfPlayer
 import io.papermc.paper.registry.data.dialog.DialogBase
 import kotlinx.coroutines.withContext
 import org.bukkit.entity.Player
@@ -126,9 +126,7 @@ private fun handleRename(player: Player, newName: String, protection: RegionInfo
     }
 
     plugin.launch {
-        val transactionUser = player.transactionUser()
-
-        val result = transactionUser.withdraw(
+        val result = SurfPlayer(player.uniqueId).withdraw(
             config.protection.renamePrice.toBigDecimal(),
             config.currency.currency
         )
