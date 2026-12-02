@@ -12,7 +12,7 @@ import dev.slne.surf.protect.paper.region.info.RegionInfo
 import dev.slne.surf.protect.paper.region.structure.StructureSurcharge
 import dev.slne.surf.protect.paper.util.blockFormat
 import dev.slne.surf.protect.paper.util.castCoinFormat
-import dev.slne.surf.transaction.api.currency.Currency
+import dev.slne.surf.core.api.transaction.currency.Currency
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextDecoration
 import kotlin.math.roundToInt

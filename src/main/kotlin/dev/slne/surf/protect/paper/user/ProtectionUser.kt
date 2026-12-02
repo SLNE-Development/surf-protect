@@ -22,7 +22,7 @@ import dev.slne.surf.protect.paper.region.ProtectionRegion
 import dev.slne.surf.protect.paper.util.fastCenter
 import dev.slne.surf.protect.paper.util.isInProtectionRegion
 import dev.slne.surf.protect.paper.util.toLocalPlayer
-import dev.slne.surf.transaction.api.user.TransactionUser
+import dev.slne.surf.core.api.player.SurfPlayer
 import io.papermc.paper.math.Position
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,7 +54,7 @@ class ProtectionUser(val uuid: UUID) {
     private val protectionModeCooldown = ProtectionCooldownTracker()
     private val isStartingRegionCreation = AtomicBoolean(false)
 
-    val transactionUser get() = TransactionUser[uuid]
+    val surfPlayer get() = SurfPlayer(uuid)
 
     suspend fun startRegionCreation(
         newRegion: ProtectionRegion

@@ -18,8 +18,8 @@ import dev.slne.surf.protect.paper.region.flags.ProtectionFlagsRegistry
 import dev.slne.surf.protect.paper.region.info.RegionInfo
 import dev.slne.surf.protect.paper.region.visual.visualizer.ProtectionVisualizerManager
 import dev.slne.surf.protect.paper.user.protectionUser
-import dev.slne.surf.transaction.api.currency.Currency
-import dev.slne.surf.transaction.api.transaction.TransactionResult
+import dev.slne.surf.core.api.transaction.currency.Currency
+import dev.slne.surf.core.api.transaction.TransactionResult
 import io.papermc.paper.registry.data.dialog.DialogBase
 import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
@@ -88,7 +88,7 @@ fun protectionSellConfirmationDialog(regionInfo: RegionInfo, afterSell: () -> Un
 
                         plugin.launch {
                             val result = player.protectionUser()
-                                .transactionUser
+                                .surfPlayer
                                 .deposit(
                                     regionInfo.retailPrice.roundToInt().toBigDecimal(),
                                     config.currency.currency

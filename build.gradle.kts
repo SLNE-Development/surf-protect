@@ -13,7 +13,7 @@ surfPaperPluginApi {
     authors.addAll("Ammo", "twisti", "red")
 
     serverDependencies {
-        registerRequired("surf-transaction-paper")
+        registerRequired("surf-core-paper")
         registerRequired("WorldGuard")
         registerRequired("LuckPerms")
         registerSoft("surf-hud-paper")
@@ -27,7 +27,7 @@ dependencies {
         exclude("com.google.code.gson", "gson")
         exclude("it.unimi.dsi", "fastutil")
     }
-    compileOnly("dev.slne.surf.transaction:surf-transaction-api:+")
+    compileOnly(libs.surf.core.api.paper)
     paperLibrary("pl.allegro.finance:tradukisto:4.3.3")
     compileOnly("dev.slne.surf.hud:surf-hud-api:1.0.1")
     compileOnly("net.luckperms:api:5.5")
