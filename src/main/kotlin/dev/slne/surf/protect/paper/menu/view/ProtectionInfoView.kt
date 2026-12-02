@@ -2,10 +2,6 @@ package dev.slne.surf.protect.paper.menu.view
 
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
-import dev.slne.surf.api.core.font.toSmallCaps
-import dev.slne.surf.api.core.messages.adventure.sendText
-import dev.slne.surf.api.paper.builder.buildLore
-import dev.slne.surf.api.paper.builder.displayName
 import dev.slne.surf.api.paper.inventory.framework.dsl.onItemClick
 import dev.slne.surf.api.paper.inventory.framework.dsl.openForPlayer
 import dev.slne.surf.api.paper.inventory.framework.dsl.slot
@@ -19,10 +15,11 @@ import dev.slne.surf.api.paper.inventory.framework.view.icon.viewIcon
 import dev.slne.surf.api.paper.inventory.framework.view.state.get
 import dev.slne.surf.api.paper.inventory.framework.view.state.initialState
 import dev.slne.surf.protect.paper.menu.dialog.protectionRenameDialog
+import dev.slne.surf.protect.paper.menu.util.applyBackText
+import dev.slne.surf.protect.paper.menu.util.applyMenuText
 import dev.slne.surf.protect.paper.menu.util.createRegionItem
 import dev.slne.surf.protect.paper.menu.util.playGeneralClickSound
 import dev.slne.surf.protect.paper.menu.util.playNoSound
-import dev.slne.surf.protect.paper.menu.util.protectColored
 import dev.slne.surf.protect.paper.menu.view.flags.protectionEditFlagsView
 import dev.slne.surf.protect.paper.menu.view.list.protectionListView
 import dev.slne.surf.protect.paper.menu.view.members.protectionMemberListView
@@ -31,12 +28,15 @@ import dev.slne.surf.protect.paper.plugin
 import dev.slne.surf.protect.paper.region.ProtectionRegion
 import dev.slne.surf.protect.paper.region.info.RegionInfo
 import dev.slne.surf.protect.paper.user.protectionUser
+import dev.slne.surf.protect.paper.util.language
+import dev.slne.surf.protect.paper.util.sendTranslated
 import dev.slne.surf.protect.paper.util.standsInProtectedRegion
+import dev.slne.surf.protect.paper.util.translate
 import kotlinx.coroutines.withContext
-import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.Component
 import org.bukkit.inventory.ItemType
 
-val protectionInfoView: AbstractSurfView = surfView("Grundstück") {
+val protectionInfoView: AbstractSurfView = surfView("protect.menu.info.title") {
     settings {
         rows(4)
     }
@@ -51,17 +51,21 @@ val protectionInfoView: AbstractSurfView = surfView("Grundstück") {
     val regionInfoState = initialState<RegionInfo>(ProtectionViewConstants.REGION_INFO_STATE)
 
     onOpen {
+        val name = regionInfoState[this@onOpen].name
+        val title = if (name.isEmpty()) translate(player.language(), "protect.menu.info.title") else Component.text(name)
         modifyConfig {
-            title(regionInfoState[this@onOpen].name)
+            title(title)
         }
     }
 
     onFirstRender {
         val regionInfo = regionInfoState[this]
+        val language = player.language()
 
         slot(1, 5) {
             renderWith {
                 createRegionItem(
+                    language,
                     regionInfo,
                     baseItemStack = viewIcon(
                         ViewIconType.QUESTION_MARK,
@@ -73,9 +77,7 @@ val protectionInfoView: AbstractSurfView = surfView("Grundstück") {
         }
 
         slot(4, 5, ViewIcon(ViewIconType.CROSS, ViewIconColor.RED).build {
-            displayName {
-                error("Zurück")
-            }
+            applyBackText(language)
         }).onClick { click ->
             click.openForPlayer(
                 protectionListView::class.java
@@ -83,14 +85,14 @@ val protectionInfoView: AbstractSurfView = surfView("Grundstück") {
         }
 
         slot(3, 2) {
-            withItem(renameItem)
+            withItem(renameItem(language))
             onItemClick {
                 playGeneralClickSound()
-                player.showDialog(protectionRenameDialog(regionInfoState[this]) { update() })
+                player.showDialog(protectionRenameDialog(player.language(), regionInfoState[this]) { update() })
             }
         }
         slot(3, 3) {
-            withItem(membersItem)
+            withItem(membersItem(language))
             onItemClick {
                 playGeneralClickSound()
                 openForPlayer(
@@ -101,7 +103,7 @@ val protectionInfoView: AbstractSurfView = surfView("Grundstück") {
         }
 
         slot(3, 5) {
-            withItem(editFlags)
+            withItem(editFlags(language))
             onItemClick {
                 playGeneralClickSound()
                 openForPlayer(
@@ -112,14 +114,14 @@ val protectionInfoView: AbstractSurfView = surfView("Grundstück") {
         }
 
         slot(3, 7) {
-            withItem(sellItem)
+            withItem(sellItem(language))
             onItemClick {
                 playGeneralClickSound()
-                player.showDialog(protectionSellConfirmationDialog(regionInfoState[this]) { closeForPlayer() })
+                player.showDialog(protectionSellConfirmationDialog(player.language(), regionInfoState[this]) { closeForPlayer() })
             }
         }
         slot(3, 8) {
-            withItem(expandItem)
+            withItem(expandItem(language))
             onItemClick {
                 playGeneralClickSound()
 
@@ -149,10 +151,7 @@ val protectionInfoView: AbstractSurfView = surfView("Grundstück") {
                         }
                     } else {
                         playNoSound()
-                        player.sendText {
-                            appendErrorPrefix()
-                            error("Du musst dich auf deinem Grundstück befinden, um es erweitern zu können.")
-                        }
+                        player.sendTranslated("protect.menu.info.expand-not-in-region")
                         withContext(plugin.entityDispatcher(player)) {
                             closeForPlayer()
                         }
@@ -164,62 +163,17 @@ val protectionInfoView: AbstractSurfView = surfView("Grundstück") {
 }
 
 
-private val membersItem = viewIcon(ViewIconType.USERS, ViewIconColor.WHITE) {
-    displayName {
-        protectColored("Mitglieder".toSmallCaps(), TextDecoration.BOLD)
-    }
+private fun membersItem(language: String) = viewIcon(ViewIconType.USERS, ViewIconColor.WHITE)
+    .applyMenuText(language, "protect.menu.info.members-name", "protect.menu.info.members-lore")
 
-    buildLore {
-        line {
-            spacer("Klicke, um die Mitglieder zu verwalten".toSmallCaps())
-        }
-    }
-}
+private fun sellItem(language: String) = ItemType.EMERALD.createItemStack()
+    .applyMenuText(language, "protect.menu.info.sell-name", "protect.menu.info.sell-lore")
 
-private val sellItem = ItemType.EMERALD.createItemStack().apply {
-    displayName {
-        protectColored("Verkaufen".toSmallCaps(), TextDecoration.BOLD)
-    }
+private fun renameItem(language: String) = ItemType.NAME_TAG.createItemStack()
+    .applyMenuText(language, "protect.menu.info.rename-name", "protect.menu.info.rename-lore")
 
-    buildLore {
-        line {
-            spacer("Klicke, um das Grundstück zu verkaufen".toSmallCaps())
-        }
-    }
-}
+private fun expandItem(language: String) = ItemType.OAK_SIGN.createItemStack()
+    .applyMenuText(language, "protect.menu.info.expand-name", "protect.menu.info.expand-lore")
 
-private val renameItem = ItemType.NAME_TAG.createItemStack().apply {
-    displayName {
-        protectColored("Umbenennen".toSmallCaps(), TextDecoration.BOLD)
-    }
-
-    buildLore {
-        line {
-            spacer("Klicke, um das Grundstück umzubenennen".toSmallCaps())
-        }
-    }
-}
-
-private val expandItem = ItemType.OAK_SIGN.createItemStack().apply {
-    displayName {
-        protectColored("Erweitern".toSmallCaps(), TextDecoration.BOLD)
-    }
-
-    buildLore {
-        line {
-            spacer("Klicke, um das Grundstück zu erweitern".toSmallCaps())
-        }
-    }
-}
-
-private val editFlags = viewIcon(ViewIconType.COG, ViewIconColor.WHITE) {
-    displayName {
-        protectColored("Flags bearbeiten".toSmallCaps(), TextDecoration.BOLD)
-    }
-
-    buildLore {
-        line {
-            spacer("Klicke, um die Flags zu bearbeiten".toSmallCaps())
-        }
-    }
-}
+private fun editFlags(language: String) = viewIcon(ViewIconType.COG, ViewIconColor.WHITE)
+    .applyMenuText(language, "protect.menu.info.flags-name", "protect.menu.info.flags-lore")

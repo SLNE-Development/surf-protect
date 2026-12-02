@@ -4,34 +4,33 @@ import com.github.benmanes.caffeine.cache.Caffeine
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
 import com.sksamuel.aedile.core.expireAfterWrite
-import dev.slne.surf.api.core.font.toSmallCaps
-import dev.slne.surf.api.core.messages.adventure.buildText
-import dev.slne.surf.api.core.messages.adventure.sendText
-import dev.slne.surf.api.paper.builder.buildItem
-import dev.slne.surf.api.paper.builder.buildLore
-import dev.slne.surf.api.paper.builder.displayName
 import dev.slne.surf.api.paper.inventory.framework.dsl.onItemClick
 import dev.slne.surf.api.paper.inventory.framework.dsl.openForPlayer
 import dev.slne.surf.api.paper.inventory.framework.dsl.slot
+import dev.slne.surf.api.paper.inventory.framework.modifyConfig
 import dev.slne.surf.api.paper.inventory.framework.view.container.dsl.blockRow
 import dev.slne.surf.api.paper.inventory.framework.view.containerDefaults
 import dev.slne.surf.api.paper.inventory.framework.view.icon.ViewIconColor
 import dev.slne.surf.api.paper.inventory.framework.view.icon.ViewIconType
 import dev.slne.surf.api.paper.inventory.framework.view.icon.viewIcon
 import dev.slne.surf.api.paper.inventory.framework.view.onFirstRender
+import dev.slne.surf.api.paper.inventory.framework.view.onOpen
 import dev.slne.surf.api.paper.inventory.framework.view.settings
 import dev.slne.surf.api.paper.inventory.framework.view.surfView
+import dev.slne.surf.protect.paper.menu.util.applyMenuText
 import dev.slne.surf.protect.paper.menu.util.playGeneralClickSound
 import dev.slne.surf.protect.paper.menu.util.playNoSound
-import dev.slne.surf.protect.paper.menu.util.protectColored
 import dev.slne.surf.protect.paper.menu.view.list.protectionListView
 import dev.slne.surf.protect.paper.plugin
 import dev.slne.surf.protect.paper.region.ProtectionRegion
 import dev.slne.surf.protect.paper.region.visual.visualizer.ProtectionVisualizerManager
 import dev.slne.surf.protect.paper.user.protectionUser
 import dev.slne.surf.protect.paper.util.hasBorderCrossingMessagesEnabled
+import dev.slne.surf.protect.paper.util.language
+import dev.slne.surf.protect.paper.util.sendTranslated
 import dev.slne.surf.protect.paper.util.setBorderCrossingMessagesEnabled
-import net.kyori.adventure.text.format.TextDecoration
+import dev.slne.surf.protect.paper.util.translate
+import net.kyori.adventure.text.event.HoverEvent
 import org.bukkit.inventory.ItemType
 import java.util.*
 import kotlin.time.Duration.Companion.seconds
@@ -40,7 +39,7 @@ private val visualizerCooldown = Caffeine.newBuilder()
     .expireAfterWrite(1.seconds)
     .build<UUID, Unit>()
 
-val protectionMainView = surfView("Grundstücke") {
+val protectionMainView = surfView("protect.menu.main.title") {
     settings {
         rows(3)
         navigateBackOnOutsideClick(false)
@@ -50,16 +49,24 @@ val protectionMainView = surfView("Grundstücke") {
         blockRow(2, exemptColumns = intArrayOf(2, 3, 5, 6))
         blockRow(3)
     }
+    onOpen {
+        val title = translate(player.language(), "protect.menu.main.title")
+        modifyConfig {
+            title(title)
+        }
+    }
     onFirstRender {
+        val language = player.language()
+
         slot(2, 3) {
-            withItem(protectListItem)
+            withItem(protectListItem(language))
             onItemClick {
                 playGeneralClickSound()
                 openForPlayer(protectionListView)
             }
         }
         slot(2, 4) {
-            withItem(createItem)
+            withItem(createItem(language))
             onItemClick {
                 closeForPlayer()
 
@@ -69,17 +76,12 @@ val protectionMainView = surfView("Grundstücke") {
                     val success = user.startRegionCreation(regionCreation)
 
                     if (success) {
-                        player.sendText {
-                            appendSuccessPrefix()
-                            success("Du befindest dich nun im Protection-Mode.")
-                            appendNewInfoPrefixedLine()
-                            append(buildText {
-                                info("Du kannst jetzt fliegen, um dein Grundstück zu erstellen.")
-                                hoverEvent(buildText {
-                                    warning("Der Flugmodus dient nur zur Grundstückserstellung. Missbrauch wird bestraft.")
-                                })
-                            })
-                        }
+                        val language = player.language()
+                        player.sendTranslated(
+                            "protect.mode.entered",
+                            "fly" to translate(language, "protect.mode.fly")
+                                .hoverEvent(HoverEvent.showText(translate(language, "protect.mode.fly-hover")))
+                        )
                     } else {
                         playNoSound()
                     }
@@ -87,36 +89,27 @@ val protectionMainView = surfView("Grundstücke") {
             }
         }
         slot(2, 6) {
-            withItem(visualizeItem)
+            withItem(visualizeItem(language))
             onItemClick {
                 playGeneralClickSound()
 
                 val onCooldown =
                     visualizerCooldown.asMap().putIfAbsent(player.uniqueId, Unit) != null
                 if (onCooldown) {
-                    player.sendText {
-                        appendErrorPrefix()
-                        error("Bitte warte einen Augenblick.")
-                    }
+                    player.sendTranslated("protect.menu.main.visualizer-cooldown")
                     return@onItemClick
                 }
 
                 val isVisualizing = ProtectionVisualizerManager.switchVisualizing(player)
-                player.sendText {
-                    appendSuccessPrefix()
-                    if (isVisualizing) {
-                        success("Du hast den Visualizer aktiviert.")
-
-                    } else {
-                        success("Du hast den Visualizer deaktiviert.")
-                    }
-                }
+                player.sendTranslated(
+                    if (isVisualizing) "protect.menu.main.visualizer-enabled" else "protect.menu.main.visualizer-disabled"
+                )
 
                 closeForPlayer()
             }
         }
         slot(2, 7) {
-            withItem(plotMessagesItem)
+            withItem(plotMessagesItem(language))
             onItemClick {
                 playGeneralClickSound()
 
@@ -124,72 +117,39 @@ val protectionMainView = surfView("Grundstücke") {
                 val newState = !oldState
 
                 player.setBorderCrossingMessagesEnabled(newState)
-                player.sendText {
-                    appendSuccessPrefix()
-                    success("Du hast die Grundstücks Nachrichten ")
-                    variableValue(if (newState) "aktiviert" else "deaktiviert")
-                    success(".")
-                }
+                player.sendTranslated(
+                    if (newState) "protect.menu.main.messages-enabled" else "protect.menu.main.messages-disabled"
+                )
             }
         }
     }
 }
 
-private val protectListItem = buildItem(ItemType.GRASS_BLOCK) {
-    displayName {
-        protectColored("Meine Grundstücke".toSmallCaps(), TextDecoration.BOLD)
-    }
+private fun protectListItem(language: String) = ItemType.GRASS_BLOCK.createItemStack().applyMenuText(
+    language,
+    "protect.menu.main.list-name",
+    "protect.menu.main.list-lore",
+    emptyLinesAround = true
+)
 
-    buildLore {
-        emptyLine()
-        line {
-            spacer("Eine Liste mit all deinen Grundstücken.".toSmallCaps())
-        }
-        emptyLine()
-    }
-}
+private fun visualizeItem(language: String) = ItemType.ENDER_EYE.createItemStack().applyMenuText(
+    language,
+    "protect.menu.main.visualizer-name",
+    "protect.menu.main.visualizer-lore",
+    emptyLinesAround = true
+)
 
-private val visualizeItem = buildItem(ItemType.ENDER_EYE) {
-    displayName {
-        protectColored("Visualizer".toSmallCaps(), TextDecoration.BOLD)
-    }
+private fun createItem(language: String) = viewIcon(ViewIconType.PLUS, ViewIconColor.GREEN).applyMenuText(
+    language,
+    "protect.menu.main.create-name",
+    "protect.menu.main.create-lore",
+    emptyLinesAround = true
+)
 
-    buildLore {
-        emptyLine()
-        line {
-            spacer("Aktiviert/Deaktiviert den Visualizer".toSmallCaps())
-        }
-        emptyLine()
-    }
-}
-
-private val createItem = viewIcon(ViewIconType.PLUS, ViewIconColor.GREEN) {
-    displayName {
-        protectColored("Grundstück erstellen".toSmallCaps(), TextDecoration.BOLD)
-    }
-
-    buildLore {
-        emptyLine()
-        line {
-            spacer("Erstelle ein neues Grundstück".toSmallCaps())
-        }
-        emptyLine()
-    }
-}
-
-private val plotMessagesItem = buildItem(ItemType.LEATHER_BOOTS) {
-    displayName {
-        protectColored("Grundstück Nachrichten".toSmallCaps(), TextDecoration.BOLD)
-    }
-
-    buildLore {
-        emptyLine()
-        line {
-            spacer("Aktiviert/Deaktiviert die Nachrichten".toSmallCaps())
-        }
-        line {
-            spacer("beim Betreten/Verlassen eines Grundstücks".toSmallCaps())
-        }
-        emptyLine()
-    }
-}
+private fun plotMessagesItem(language: String) = ItemType.LEATHER_BOOTS.createItemStack().applyMenuText(
+    language,
+    "protect.menu.main.messages-name",
+    "protect.menu.main.messages-lore-1",
+    "protect.menu.main.messages-lore-2",
+    emptyLinesAround = true
+)

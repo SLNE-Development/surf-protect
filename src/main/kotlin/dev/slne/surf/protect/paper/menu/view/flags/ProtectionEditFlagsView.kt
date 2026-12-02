@@ -4,11 +4,13 @@ import com.sk89q.worldguard.protection.flags.RegionGroup
 import com.sk89q.worldguard.protection.flags.StateFlag
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
 import dev.slne.surf.api.core.font.toSmallCaps
-import dev.slne.surf.api.core.messages.adventure.sendText
+import dev.slne.surf.api.core.messages.Colors
 import dev.slne.surf.api.paper.builder.buildLore
 import dev.slne.surf.api.paper.builder.displayName
 import dev.slne.surf.api.paper.inventory.framework.dsl.onItemClick
 import dev.slne.surf.api.paper.inventory.framework.dsl.renderWith
+import dev.slne.surf.api.paper.inventory.framework.modifyConfig
+import dev.slne.surf.api.paper.inventory.framework.view.onOpen
 import dev.slne.surf.api.paper.inventory.framework.view.icon.ViewIcon
 import dev.slne.surf.api.paper.inventory.framework.view.icon.ViewIconColor
 import dev.slne.surf.api.paper.inventory.framework.view.icon.ViewIconType
@@ -22,17 +24,20 @@ import dev.slne.surf.api.paper.inventory.framework.view.settings.PaginationViewR
 import dev.slne.surf.api.paper.inventory.framework.view.state.get
 import dev.slne.surf.api.paper.inventory.framework.view.state.initialState
 import dev.slne.surf.protect.paper.menu.util.appendBlob
+import dev.slne.surf.protect.paper.menu.util.applyBackText
 import dev.slne.surf.protect.paper.menu.util.playGeneralClickSound
-import dev.slne.surf.protect.paper.menu.util.protectColored
 import dev.slne.surf.protect.paper.menu.view.ProtectionViewConstants
 import dev.slne.surf.protect.paper.menu.view.protectionInfoView
 import dev.slne.surf.protect.paper.region.flags.EditableProtectionFlags
 import dev.slne.surf.protect.paper.region.info.RegionInfo
+import dev.slne.surf.protect.paper.util.language
+import dev.slne.surf.protect.paper.util.sendTranslated
+import dev.slne.surf.protect.paper.util.translate
+import dev.slne.surf.protect.paper.util.translateWhite
 import me.devnatan.inventoryframework.context.SlotClickContext
-import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.inventory.ItemStack
 
-val protectionEditFlagsView: AbstractPaginatedSurfView = paginatedSurfView("Grundstück - Flags") {
+val protectionEditFlagsView: AbstractPaginatedSurfView = paginatedSurfView("protect.menu.flags.title") {
     settings {
         paginationViewRows(PaginationViewRows.THREE)
         navigateBackOnOutsideClick()
@@ -52,16 +57,21 @@ val protectionEditFlagsView: AbstractPaginatedSurfView = paginatedSurfView("Grun
 
             builder.renderWith(flag.icon) {
                 val regionInfo = regionInfoState[context]
-                renderFlagItem(regionInfo, flag)
+                renderFlagItem(context.player.language(), regionInfo, flag)
             }
+        }
+    }
+
+    onOpen {
+        val title = translate(player.language(), "protect.menu.flags.title")
+        modifyConfig {
+            title(title)
         }
     }
 
     onFirstRender {
         slot(4, 1, ViewIcon(ViewIconType.CROSS, ViewIconColor.RED).build {
-            displayName {
-                error("Zurück")
-            }
+            applyBackText(player.language())
         }).onClick { click ->
             click.openForPlayer(
                 protectionInfoView::class.java,
@@ -72,47 +82,40 @@ val protectionEditFlagsView: AbstractPaginatedSurfView = paginatedSurfView("Grun
 }
 
 private fun ItemStack.renderFlagItem(
+    language: String,
     regionInfo: RegionInfo,
     flag: EditableProtectionFlags
 ) {
     val currentState = getCurrentState(regionInfo.region, flag)
 
     displayName {
-        protectColored(flag.displayName.toSmallCaps(), TextDecoration.BOLD)
+        append(flag.displayName(language))
     }
 
     buildLore {
-        line { darkSpacer("Flag: ${flag.flag.name}".toSmallCaps()) }
+        line { append(translate(language, "protect.menu.flags.flag-id", "flag" to flag.flag.name.toSmallCaps())) }
         emptyLine()
         line {
             appendBlob()
             appendSpace()
-            spacer(flag.description)
+            append(translate(language, flag.descriptionKey))
         }
         emptyLine()
         line {
             appendBlob()
             appendSpace()
-            white("Status: ".toSmallCaps())
 
-            if (flag.isPlayerRelated) {
-                if (currentState == StateFlag.State.ALLOW) {
-                    success("Alle".toSmallCaps())
-                } else {
-                    variableValue("Mitglieder".toSmallCaps())
-                }
+            val statusKey = if (flag.isPlayerRelated) {
+                if (currentState == StateFlag.State.ALLOW) "protect.menu.flags.status-all" else "protect.menu.flags.status-members"
             } else {
-                if (currentState == StateFlag.State.ALLOW) {
-                    success("Erlaubt".toSmallCaps())
-                } else {
-                    error("Verboten".toSmallCaps())
-                }
+                if (currentState == StateFlag.State.ALLOW) "protect.menu.flags.status-allowed" else "protect.menu.flags.status-denied"
             }
+            append(translateWhite(language, statusKey))
         }
         emptyLine()
         line {
             appendSpace()
-            variableValue("Klicke zum Umschalten".toSmallCaps())
+            append(translate(language, "protect.menu.flags.toggle-hint"))
         }
     }
 }
@@ -128,14 +131,12 @@ private fun SlotClickContext.handleOnItemClick(
     update()
 
     playGeneralClickSound()
-    player.sendText {
-        appendSuccessPrefix()
-        success("Du hast die Flag ")
-        protectColored(flag.displayName.toSmallCaps(), TextDecoration.BOLD)
-        success(" auf ")
-        variableValue(formatState(flag, newState))
-        success(" gesetzt.")
-    }
+    val language = player.language()
+    player.sendTranslated(
+        "protect.menu.flags.changed",
+        "flag" to flag.displayName(language),
+        "state" to translate(language, stateKey(flag, newState)).color(Colors.VARIABLE_VALUE)
+    )
 }
 
 private fun getCurrentState(
@@ -179,10 +180,10 @@ private fun applyState(
     }
 }
 
-private fun formatState(flag: EditableProtectionFlags, state: StateFlag.State): String {
+private fun stateKey(flag: EditableProtectionFlags, state: StateFlag.State): String {
     return if (flag.isPlayerRelated) {
-        if (state == StateFlag.State.ALLOW) "Für alle erlaubt" else "Nur für Mitglieder"
+        if (state == StateFlag.State.ALLOW) "protect.menu.flags.state-everyone" else "protect.menu.flags.state-members-only"
     } else {
-        if (state == StateFlag.State.ALLOW) "Erlaubt" else "Verboten"
+        if (state == StateFlag.State.ALLOW) "protect.menu.flags.state-allowed" else "protect.menu.flags.state-denied"
     }
 }

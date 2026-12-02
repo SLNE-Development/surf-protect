@@ -9,9 +9,11 @@ import dev.slne.surf.api.paper.builder.buildLore
 import dev.slne.surf.api.paper.builder.displayName
 import dev.slne.surf.protect.paper.config
 import dev.slne.surf.protect.paper.region.info.RegionInfo
-import dev.slne.surf.protect.paper.util.blockFormat
 import dev.slne.surf.protect.paper.util.castCoinFormat
 import dev.slne.surf.protect.paper.util.formatString
+import dev.slne.surf.protect.paper.util.translate
+import dev.slne.surf.protect.paper.util.translateProtectColored
+import dev.slne.surf.protect.paper.util.translateWhite
 import me.devnatan.inventoryframework.View
 import me.devnatan.inventoryframework.context.Context
 import net.kyori.adventure.text.Component
@@ -58,54 +60,34 @@ fun Player.playYesSound() {
     }
 }
 
-val previousItem = MenuHeads.ARROW_LEFT.clone().apply {
-    displayName {
-        protectColored("Vorherige Seite", TextDecoration.BOLD)
-    }
-    buildLore {
-        line {
-            spacer("Eine Seite zurück".toSmallCaps())
+/**
+ * A menu item named [nameKey] in the protection orange, bold, with the lore lines [loreKeys], all in [language].
+ */
+fun ItemStack.applyMenuText(language: String, nameKey: String, vararg loreKeys: String, emptyLinesAround: Boolean = false) =
+    apply {
+        displayName {
+            append(translateProtectColored(language, nameKey, TextDecoration.BOLD))
+        }
+
+        buildLore {
+            if (emptyLinesAround) emptyLine()
+            for (loreKey in loreKeys) {
+                line { append(translate(language, loreKey)) }
+            }
+            if (emptyLinesAround) emptyLine()
         }
     }
-}
 
-val nextItem = MenuHeads.ARROW_RIGHT.clone().apply {
+/** The red "back" button of the menus in [language]. */
+fun ItemStack.applyBackText(language: String) = apply {
     displayName {
-        protectColored("Nächste Seite", TextDecoration.BOLD)
-    }
-    buildLore {
-        line {
-            spacer("Eine Seite weiter".toSmallCaps())
-        }
-    }
-}
-
-val backItem = MenuHeads.CROSS.apply {
-    displayName {
-        protectColored("Zurück", TextDecoration.BOLD)
-    }
-
-    buildLore {
-        line {
-            spacer("Zum vorherigen Menü zurückkehren".toSmallCaps())
-        }
-    }
-}
-
-val closeItem = MenuHeads.CROSS.apply {
-    displayName {
-        protectColored("Schließen", TextDecoration.BOLD)
-    }
-
-    buildLore {
-        line {
-            spacer("Das Menü schließen".toSmallCaps())
-        }
+        append(translate(language, "protect.common.back"))
     }
 }
 
 @Suppress("UnstableApiUsage")
 fun createRegionItem(
+    language: String,
     protection: RegionInfo,
     baseItemStack: ItemStack? = null,
     showMoreInfo: Boolean = true
@@ -118,72 +100,45 @@ fun createRegionItem(
             variableValue(protection.name)
         }
 
-        lore(renderRegionInformation(protection, showMoreInfo))
+        lore(renderRegionInformation(language, protection, showMoreInfo))
     }
 }
 
 fun renderRegionInformation(
+    language: String,
     protection: RegionInfo,
     showMoreInfo: Boolean
 ): List<Component> = LoreBuilder().apply {
-    emptyLine()
-    line {
-        protectColored("Grundstücksinformation".toSmallCaps(), TextDecoration.BOLD)
-    }
-    line {
+    fun row(key: String, vararg placeholders: Pair<String, Any?>) = line {
         appendBlob()
         appendSpace()
-        white("Besitzer: ".toSmallCaps())
-        variableValue(protection.owners.joinToString(", ") { it.name })
-    }
-    line {
-        appendBlob()
-        appendSpace()
-        white("Id: ".toSmallCaps())
-        variableValue(protection.region.id.toSmallCaps())
-    }
-    line {
-        appendBlob()
-        appendSpace()
-        white("Welt: ".toSmallCaps())
-        variableValue(protection.world?.key()?.asMinimalString()?.toSmallCaps() ?: "Unbekannt".toSmallCaps())
-    }
-    line {
-        appendBlob()
-        appendSpace()
-        white("Fläche: ".toSmallCaps())
-        variableValue("${blockFormat.format(protection.volume)} Blöcke".toSmallCaps())
+        append(translateWhite(language, key, *placeholders))
     }
 
+    emptyLine()
     line {
-        appendBlob()
-        appendSpace()
-        white("Mittelpunkt: ".toSmallCaps())
-        variableValue(protection.centerLocation.formatString())
+        append(translateProtectColored(language, "protect.region-info.title", TextDecoration.BOLD))
     }
-    line {
-        appendBlob()
-        appendSpace()
-        white("Mitglieder: ".toSmallCaps())
-        variableValue(protection.members.size)
+    row("protect.region-info.owners", "owners" to protection.owners.joinToString(", ") { it.name })
+    row("protect.region-info.id", "id" to protection.region.id.toSmallCaps())
+
+    val world = protection.world?.key()?.asMinimalString()
+    if (world != null) {
+        row("protect.region-info.world", "world" to world.toSmallCaps())
+    } else {
+        row("protect.region-info.world-unknown")
     }
-    line {
-        appendBlob()
-        appendSpace()
-        white("Grundstückswert: ".toSmallCaps())
-        variableValue(castCoinFormat.format(protection.price))
-    }
-    line {
-        appendBlob()
-        appendSpace()
-        white("Verkaufspreis: ".toSmallCaps())
-        variableValue(castCoinFormat.format(protection.retailPrice))
-    }
+
+    row("protect.region-info.area", "area" to protection.volume)
+    row("protect.region-info.center", "center" to protection.centerLocation.formatString())
+    row("protect.region-info.members", "count" to protection.members.size)
+    row("protect.region-info.value", "price" to castCoinFormat.format(protection.price))
+    row("protect.region-info.retail-price", "price" to castCoinFormat.format(protection.retailPrice))
 
     if (showMoreInfo) {
         emptyLine()
         line {
-            spacer("Klicke für mehr Informationen".toSmallCaps())
+            append(translate(language, "protect.region-info.more-info"))
         }
     }
 }.build()

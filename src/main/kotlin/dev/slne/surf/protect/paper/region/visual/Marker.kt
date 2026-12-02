@@ -42,7 +42,7 @@ data class Marker(
     fun isRestored(): Boolean = restored
 
     suspend fun place() {
-        val markerBlockData = ProtectionItems.MARKER.item.type.asBlockType()?.createBlockData()
+        val markerBlockData = ProtectionItems.MARKER.material.asBlockType()?.createBlockData()
         if (markerBlockData == null) return
         val world = this.world.get() ?: return
 

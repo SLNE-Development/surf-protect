@@ -4,12 +4,12 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldguard.protection.flags.Flags
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
 import dev.jorel.commandapi.kotlindsl.*
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.protect.paper.command.commands.protection.argument.protectionArgument
 import dev.slne.surf.protect.paper.configManager
 import dev.slne.surf.protect.paper.permission.ProtectPermissionRegistry
 import dev.slne.surf.protect.paper.structureSurchargeConfigManager
 import dev.slne.surf.protect.paper.util.getRegionManagerOrNull
+import dev.slne.surf.protect.paper.util.sendTranslated
 
 fun protectionAdminCommand() = commandTree("protectionadmin") {
     withPermission(ProtectPermissionRegistry.PROTECTION_ADMIN_COMMAND)
@@ -21,19 +21,13 @@ fun protectionAdminCommand() = commandTree("protectionadmin") {
                 val protection: ProtectedRegion by args
 
                 val regionManager = protection.getRegionManagerOrNull() ?: run {
-                    executor.sendText {
-                        appendErrorPrefix()
-                        error("Das Grundstück existiert nicht.")
-                    }
+                    executor.sendTranslated("protect.admin.not-exists")
                     return@anyExecutor
                 }
 
                 regionManager.removeRegion(protection.id)
 
-                executor.sendText {
-                    appendSuccessPrefix()
-                    success("Das Grundstück wurde erfolgreich gelöscht.")
-                }
+                executor.sendTranslated("protect.admin.deleted")
             }
         }
     }
@@ -45,19 +39,13 @@ fun protectionAdminCommand() = commandTree("protectionadmin") {
                 val protection: ProtectedRegion by args
 
                 val regionManager = protection.getRegionManagerOrNull() ?: run {
-                    player.sendText {
-                        appendErrorPrefix()
-                        error("Das Grundstück existiert nicht.")
-                    }
+                    player.sendTranslated("protect.admin.not-exists")
                     return@playerExecutor
                 }
 
                 player.teleportAsync(BukkitAdapter.adapt(protection.getFlag(Flags.TELE_LOC)))
                     .thenRun {
-                        player.sendText {
-                            appendSuccessPrefix()
-                            success("Du wurdest zum Grundstück teleportiert.")
-                        }
+                        player.sendTranslated("protect.admin.teleported")
                     }
             }
         }
@@ -69,10 +57,7 @@ fun protectionAdminCommand() = commandTree("protectionadmin") {
             configManager.reload()
             structureSurchargeConfigManager.reload()
 
-            executor.sendText {
-                appendSuccessPrefix()
-                success("Die Konfiguration wurde erfolgreich neu geladen.")
-            }
+            executor.sendTranslated("protect.admin.reloaded")
         }
     }
 }

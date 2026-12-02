@@ -10,8 +10,6 @@ import com.sk89q.worldguard.protection.flags.RegionGroup
 import com.sk89q.worldguard.protection.flags.StateFlag
 import com.sk89q.worldguard.protection.regions.ProtectedPolygonalRegion
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
-import dev.slne.surf.api.core.messages.adventure.buildText
-import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.core.util.*
 import dev.slne.surf.api.paper.util.getHighestBlockYAtBlockCoordinates
 import dev.slne.surf.api.paper.util.getXFromChunkKey
@@ -145,7 +143,7 @@ class ProtectionRegion(
         val world = player.world
         if (world.environment == World.Environment.NETHER && config.protection.protectOnlyAboveNetherRoofInNether) {
             if (pos.y() < world.logicalHeight) {
-                player.sendMessage(Messages.Protecting.canOnlyProtectAboveNetherRoofInNether)
+                player.sendTranslated("protect.create.nether-roof-only")
                 return null
             }
         }
@@ -207,7 +205,7 @@ class ProtectionRegion(
         lastOffer = null
 
         if (hull.size < config.markers.minAmount) {
-            protectionUser.sendMessage(Messages.Protecting.moreMarkers(hull.size))
+            protectionUser.sendMessage { language -> Messages.Protecting.moreMarkers(language, hull.size) }
             tempRegion = null
             return RegionCreationState.MORE_MARKERS_NEEDED
         }
@@ -287,15 +285,15 @@ class ProtectionRegion(
 
         return when {
             tmpRegion.overlapsUnownedRegion(protectionUser.localPlayer) -> RegionCreationState.OVERLAPPING.also {
-                protectionUser.sendMessage(Messages.Protecting.overlappingRegions)
+                protectionUser.sendTranslated("protect.create.overlapping")
             }
 
             tmpVolume <= config.area.minBlocks -> RegionCreationState.TOO_SMALL.also {
-                protectionUser.sendMessage(Messages.Protecting.areaTooSmall)
+                protectionUser.sendTranslated("protect.create.too-small")
             }
 
             tmpVolume > config.area.maxBlocks -> RegionCreationState.TOO_LARGE.also {
-                protectionUser.sendMessage(Messages.Protecting.areaTooBig)
+                protectionUser.sendTranslated("protect.create.too-big")
             }
 
             else -> {
@@ -307,14 +305,11 @@ class ProtectionRegion(
                 )
 
                 if (baseCost <= 0) {
-                    protectionUser.sendMessage(Messages.Protecting.areaTooSmall)
+                    protectionUser.sendTranslated("protect.create.too-small")
                     RegionCreationState.TOO_SMALL
                 } else {
                     if (spawnDistance < config.pricing.spawnProtectionPerBlock) {
-                        protectionUser.sendMessage(buildText {
-                            appendErrorPrefix()
-                            error("Das Grundstück liegt zu nah am Spawn.")
-                        })
+                        protectionUser.sendTranslated("protect.create.too-near-spawn")
                         return RegionCreationState.TOO_NEAR_FROM_SPAWN
                     }
 
@@ -342,8 +337,9 @@ class ProtectionRegion(
         val (effectiveCost, pricePerBlock, spawnDistance, discountFactor) = offer.cost
         lastOffer = OfferedCost(version, effectiveCost)
 
-        protectionUser.sendMessage(
+        protectionUser.sendMessage { language ->
             Messages.Protecting.offer(
+                language,
                 offer.region.volume,
                 effectiveCost,
                 config.currency.currency,
@@ -353,7 +349,7 @@ class ProtectionRegion(
                 offer.structureSurcharge,
                 offer.region.effectiveVolume
             )
-        )
+        }
     }
 
     private suspend fun calculateOffer(tmpRegion: TempProtectionRegion, centerLoc: WorldEditLocation): Offer {
@@ -378,7 +374,7 @@ class ProtectionRegion(
             throw e
         } catch (e: Exception) {
             plugin.logger.log(Level.WARNING, "Failed to calculate the protection offer for ${player.name}", e)
-            protectionUser.sendMessage(Messages.Protecting.offerCalculationFailed)
+            protectionUser.sendTranslated("protect.create.offer-failed")
             null
         }
     }
@@ -450,26 +446,23 @@ class ProtectionRegion(
         }
 
         if (tempRegion.overlapsUnownedRegion(protectionUser.localPlayer)) {
-            protectionUser.sendMessage(Messages.Protecting.overlappingRegions)
+            protectionUser.sendTranslated("protect.create.overlapping")
             return
         }
 
         if (tempRegion.volume <= config.area.minBlocks) {
-            protectionUser.sendMessage(Messages.Protecting.areaTooSmall)
+            protectionUser.sendTranslated("protect.create.too-small")
             return
         }
 
         // Saving would bring back a protection that was sold or deleted in the meantime
         if (expandingProtection != null && !tempRegion.manager.hasRegion(expandingProtection.id)) {
-            protectionUser.sendMessage(buildText {
-                appendErrorPrefix()
-                error("Das Grundstück, das du erweiterst, existiert nicht mehr.")
-            })
+            protectionUser.sendTranslated("protect.create.expanded-region-gone")
             return
         }
 
         val centerLoc = tempRegion.region.getFlag(Flags.TELE_LOC) ?: return run {
-            protectionUser.sendMessage(Messages.Protecting.noTpPointFound)
+            protectionUser.sendTranslated("protect.create.no-teleport-point")
         }
 
         // Recalculate before paying, so the player never pays a price that differs from the last offer
@@ -480,21 +473,18 @@ class ProtectionRegion(
 
         val costResult = offer.cost
         if (costResult.pricePerBlock == Double.MAX_VALUE) {
-            protectionUser.sendMessage(buildText {
-                appendErrorPrefix()
-                error("Das Grundstück liegt zu nah am Spawn.")
-            })
+            protectionUser.sendTranslated("protect.create.too-near-spawn")
             return
         }
 
         if (costResult.effectiveCost <= 0) {
-            protectionUser.sendMessage(Messages.Protecting.areaTooSmall)
+            protectionUser.sendTranslated("protect.create.too-small")
             return
         }
 
         if (offeredCost != costResult.effectiveCost) {
             if (offeredCost != null) {
-                protectionUser.sendMessage(Messages.Protecting.offerChanged)
+                protectionUser.sendTranslated("protect.create.offer-changed")
             }
             sendOffer(offer, version)
             return
@@ -505,13 +495,13 @@ class ProtectionRegion(
         val currency = config.currency.currency
 
         if (!isProcessingTransaction.compareAndSet(false, true)) {
-            protectionUser.sendMessage(Messages.Protecting.alreadyProcessingTransaction)
+            protectionUser.sendTranslated("protect.create.processing")
             return
         }
 
         try {
             if (protectionUser.surfPlayer.balance(currency) < costBD.abs()) {
-                protectionUser.sendMessage(Messages.Protecting.tooExpensiveToBuy)
+                protectionUser.sendTranslated("protect.create.too-expensive")
                 return
             }
 
@@ -521,10 +511,7 @@ class ProtectionRegion(
                 tempRegion.protect()
                 removeAllMarkers()
                 protectionUser.resetRegionCreation(false)
-                protectionUser.bukkitPlayer?.sendText {
-                    appendSuccessPrefix()
-                    success("Das Grundstück wurde erstellt.")
-                }
+                protectionUser.sendTranslated("protect.create.created")
 
                 if (expandingProtection != null) {
                     ProtectionVisualizerManager.onRegionCornerChange(tempRegion.region)
@@ -543,7 +530,7 @@ class ProtectionRegion(
                     }
                 }
             } else {
-                protectionUser.sendMessage(Messages.Protecting.tooExpensiveToBuy)
+                protectionUser.sendTranslated("protect.create.too-expensive")
             }
 
         } finally {
@@ -592,10 +579,7 @@ class ProtectionRegion(
     suspend fun cancelProtection(shutdown: Boolean = false) {
         removeAllMarkers(shutdown)
 
-        protectionUser.bukkitPlayer?.sendText {
-            appendInfoPrefix()
-            info("Der Grundstückserstellungsprozess wurde abgebrochen.")
-        }
+        protectionUser.sendTranslated("protect.create.cancelled")
 
         protectionUser.resetRegionCreation(true, shutdown)
     }

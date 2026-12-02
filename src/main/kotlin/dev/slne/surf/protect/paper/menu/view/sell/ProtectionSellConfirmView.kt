@@ -3,22 +3,19 @@ package dev.slne.surf.protect.paper.menu.view.sell
 import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
 import com.sk89q.worldguard.protection.flags.StateFlag
-import dev.slne.surf.api.core.font.toSmallCaps
-import dev.slne.surf.api.core.messages.Colors
 import dev.slne.surf.api.core.messages.adventure.appendNewline
-import dev.slne.surf.api.core.messages.adventure.text
 import dev.slne.surf.api.paper.dialog.*
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.protect.paper.config
 import dev.slne.surf.protect.paper.menu.util.playYesSound
-import dev.slne.surf.protect.paper.menu.util.protectColored
 import dev.slne.surf.protect.paper.menu.util.renderRegionInformation
 import dev.slne.surf.protect.paper.plugin
 import dev.slne.surf.protect.paper.region.flags.ProtectionFlagsRegistry
 import dev.slne.surf.protect.paper.region.info.RegionInfo
 import dev.slne.surf.protect.paper.region.visual.visualizer.ProtectionVisualizerManager
 import dev.slne.surf.protect.paper.user.protectionUser
-import dev.slne.surf.core.api.transaction.currency.Currency
+import dev.slne.surf.protect.paper.util.translate
+import dev.slne.surf.protect.paper.util.translateProtectColored
 import dev.slne.surf.core.api.transaction.TransactionResult
 import io.papermc.paper.registry.data.dialog.DialogBase
 import kotlinx.coroutines.withContext
@@ -29,19 +26,22 @@ import kotlin.math.roundToInt
 
 @Suppress("UnstableApiUsage")
 @OptIn(NmsUseWithCaution::class)
-fun protectionSellConfirmationDialog(regionInfo: RegionInfo, afterSell: () -> Unit) = dialog {
+fun protectionSellConfirmationDialog(language: String, regionInfo: RegionInfo, afterSell: () -> Unit) = dialog {
     base {
         afterAction(DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
         title {
-            protectColored("Grundstück — Verkaufen".toSmallCaps(), TextDecoration.BOLD)
+            append(translateProtectColored(language, "protect.dialog.sell.title", TextDecoration.BOLD))
         }
         body {
             plainMessage {
-                warning("Bist du dir sicher, dass du das Grundstück ")
-                variableValue(regionInfo.name)
-                warning(" verkaufen willst?")
+                append(translate(language, "protect.dialog.sell.question", "region" to regionInfo.name))
                 appendNewline(2)
-                append(Component.join(JoinConfiguration.newlines(), renderRegionInformation(regionInfo, false)))
+                append(
+                    Component.join(
+                        JoinConfiguration.newlines(),
+                        renderRegionInformation(language, regionInfo, false)
+                    )
+                )
             }
         }
     }
@@ -49,7 +49,7 @@ fun protectionSellConfirmationDialog(regionInfo: RegionInfo, afterSell: () -> Un
     type {
         confirmation {
             no {
-                label { error("Abbrechen") }
+                label { append(translate(language, "protect.common.cancel")) }
                 action {
                     playerCallback {
                         it.clearDialogs(true)
@@ -57,7 +57,7 @@ fun protectionSellConfirmationDialog(regionInfo: RegionInfo, afterSell: () -> Un
                 }
             }
             yes {
-                label { success("Verkaufen") }
+                label { append(translate(language, "protect.dialog.sell.sell")) }
                 action {
                     playerCallback { player ->
                         val region = regionInfo.region
@@ -67,8 +67,8 @@ fun protectionSellConfirmationDialog(regionInfo: RegionInfo, afterSell: () -> Un
                         if (!canSell) {
                             player.showDialog(
                                 noticeDialog(
-                                    title = text("Verkauf nicht möglich", Colors.ERROR),
-                                    notice = text("Dieses Grundstück kann nicht verkauft werden!", Colors.ERROR)
+                                    title = translate(language, "protect.dialog.sell.not-sellable-title"),
+                                    notice = translate(language, "protect.dialog.sell.not-sellable")
                                 )
                             )
                             return@playerCallback
@@ -79,8 +79,8 @@ fun protectionSellConfirmationDialog(regionInfo: RegionInfo, afterSell: () -> Un
                         if (regionManager == null) {
                             player.showDialog(
                                 noticeDialog(
-                                    title = text("Fehler", Colors.ERROR),
-                                    notice = text("Dieses Grundstück existiert nicht mehr!", Colors.ERROR)
+                                    title = translate(language, "protect.dialog.sell.gone-title"),
+                                    notice = translate(language, "protect.dialog.sell.gone")
                                 )
                             )
                             return@playerCallback
@@ -97,11 +97,8 @@ fun protectionSellConfirmationDialog(regionInfo: RegionInfo, afterSell: () -> Un
                             if (!result.success) {
                                 player.showDialog(
                                     noticeDialog(
-                                        text("Ein Fehler ist aufgetreten", Colors.ERROR),
-                                        text(
-                                            "Bei dem Verkauf des Grundstücks ist ein Fehler aufgetreten!",
-                                            Colors.ERROR
-                                        )
+                                        translate(language, "protect.dialog.sell.failed-title"),
+                                        translate(language, "protect.dialog.sell.failed")
                                     )
                                 )
                                 return@launch
@@ -119,13 +116,17 @@ fun protectionSellConfirmationDialog(regionInfo: RegionInfo, afterSell: () -> Un
                                         afterAction(DialogBase.DialogAfterAction.CLOSE)
                                         preventClosingWithEscape()
                                         title {
-                                            success("Grundstück verkauft!")
+                                            append(translate(language, "protect.dialog.sell.sold-title"))
                                         }
                                         body {
                                             plainMessage {
-                                                success("Du hast dein Grundstück erfolgreich für ")
-                                                append(result.transaction.currency.format(result.transaction.amount))
-                                                success(" verkauft!")
+                                                append(
+                                                    translate(
+                                                        language,
+                                                        "protect.dialog.sell.sold",
+                                                        "amount" to result.transaction.currency.format(result.transaction.amount)
+                                                    )
+                                                )
                                             }
                                         }
                                     }
