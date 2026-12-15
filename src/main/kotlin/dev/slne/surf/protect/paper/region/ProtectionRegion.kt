@@ -14,6 +14,8 @@ import dev.slne.surf.api.core.util.*
 import dev.slne.surf.api.paper.util.getHighestBlockYAtBlockCoordinates
 import dev.slne.surf.api.paper.util.getXFromChunkKey
 import dev.slne.surf.api.paper.util.getZFromChunkKey
+import dev.slne.surf.core.api.transaction.TransactionResult
+import dev.slne.surf.core.api.transaction.currency.CurrencyDisabledException
 import dev.slne.surf.protect.paper.config
 import dev.slne.surf.protect.paper.event.ProtectionCreateEvent
 import dev.slne.surf.protect.paper.math.Mth
@@ -54,7 +56,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.logging.Level
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.min
-import kotlin.math.roundToInt
 import com.sk89q.worldedit.util.Location as WorldEditLocation
 
 class ProtectionRegion(
@@ -490,8 +491,7 @@ class ProtectionRegion(
             return
         }
 
-        val cost = costResult.effectiveCost.roundToInt()
-        val costBD = (-cost).toBigDecimal()
+        val costBD = costResult.purchaseAmount
         val currency = config.currency.currency
 
         if (!isProcessingTransaction.compareAndSet(false, true)) {
@@ -500,37 +500,65 @@ class ProtectionRegion(
         }
 
         try {
-            if (protectionUser.surfPlayer.balance(currency) < costBD.abs()) {
+            val surfPlayer = protectionUser.surfPlayer
+            val balance = try {
+                surfPlayer.balance(currency)
+            } catch (_: CurrencyDisabledException) {
+                protectionUser.sendTranslated("protect.create.currency-disabled")
+                return
+            }
+
+            if (balance < costBD) {
                 protectionUser.sendTranslated("protect.create.too-expensive")
                 return
             }
 
-            val result = protectionUser.surfPlayer.withdraw(costBD, currency, false)
+            val result = surfPlayer.withdraw(costBD, currency, ignoreMinimum = false)
+            val failureKey = when (result) {
+                is TransactionResult.Success -> null
 
-            if (result.success) {
-                tempRegion.protect()
-                removeAllMarkers()
-                protectionUser.resetRegionCreation(false)
-                protectionUser.sendTranslated("protect.create.created")
+                TransactionResult.SenderInsufficientFunds,
+                TransactionResult.ReceiverInsufficientFunds -> "protect.create.too-expensive"
 
-                if (expandingProtection != null) {
-                    ProtectionVisualizerManager.onRegionCornerChange(tempRegion.region)
-                } else {
-                    ProtectionVisualizerManager.onRegionCreated(
-                        startLocation.world,
-                        tempRegion.region
-                    )
+                is TransactionResult.CurrencyDisabled -> "protect.create.currency-disabled"
+                is TransactionResult.TransfersLocked -> "protect.create.transfers-locked"
 
-                    applyDefaultFlags(tempRegion.region)
+                is TransactionResult.DatabaseError -> {
+                    plugin.logger.warning("Protection purchase failed for ${player.name}: ${result.cause}")
+                    "protect.create.transaction-failed"
                 }
 
-                withContext(plugin.globalRegionDispatcher) {
-                    protectionUser.bukkitPlayer?.let {
-                        ProtectionCreateEvent(it).callEvent()
-                    }
+                is TransactionResult.TransferSuccess -> {
+                    plugin.logger.warning("Unexpected transfer result for protection purchase by ${player.name}")
+                    "protect.create.transaction-failed"
                 }
+            }
+
+            if (failureKey != null) {
+                protectionUser.sendTranslated(failureKey)
+                return
+            }
+
+            tempRegion.protect()
+            removeAllMarkers()
+            protectionUser.resetRegionCreation(false)
+            protectionUser.sendTranslated("protect.create.created")
+
+            if (expandingProtection != null) {
+                ProtectionVisualizerManager.onRegionCornerChange(tempRegion.region)
             } else {
-                protectionUser.sendTranslated("protect.create.too-expensive")
+                ProtectionVisualizerManager.onRegionCreated(
+                    startLocation.world,
+                    tempRegion.region
+                )
+
+                applyDefaultFlags(tempRegion.region)
+            }
+
+            withContext(plugin.globalRegionDispatcher) {
+                protectionUser.bukkitPlayer?.let {
+                    ProtectionCreateEvent(it).callEvent()
+                }
             }
 
         } finally {
