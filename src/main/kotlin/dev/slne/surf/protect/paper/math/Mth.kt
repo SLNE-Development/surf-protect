@@ -7,6 +7,7 @@ import dev.slne.surf.protect.paper.config
 import dev.slne.surf.protect.paper.region.TempProtectionRegion
 import dev.slne.surf.protect.paper.region.getProtectionPricePerBlock
 import dev.slne.surf.protect.paper.util.fixedVolume
+import java.math.BigDecimal
 import java.util.function.BiConsumer
 import kotlin.math.abs
 import kotlin.math.max
@@ -110,5 +111,8 @@ object Mth {
         val discountFactor: Double = 1.0
     ) {
         val hasDiscount: Boolean get() = discountFactor < 1.0
+
+        /** The positive amount passed to the withdrawal API, which applies the debit sign itself. */
+        internal val purchaseAmount: BigDecimal get() = effectiveCost.roundToInt().toBigDecimal()
     }
 }
