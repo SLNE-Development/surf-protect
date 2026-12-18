@@ -226,6 +226,8 @@ protect.flag.ice-melt.name: '<smallcaps>Eisschmelze</smallcaps>'
 protect.flag.ice-melt.description: '<spacer>Legt fest, ob Eis durch Licht oder Wärme auf dem Grundstück schmelzen darf.</spacer>'
 protect.flag.block-gravity.name: '<smallcaps>Blockgravitation</smallcaps>'
 protect.flag.block-gravity.description: '<spacer>Legt fest, ob Blöcke auf dem Grundstück durch Gravitation fallen dürfen.</spacer>'
+protect.flag.brittle-ice-break.name: '<smallcaps>Brüchiges Eis</smallcaps>'
+protect.flag.brittle-ice-break.description: '<spacer>Legt fest, ob brüchiges Eis auf deinem Grundstück reißen und zerbrechen darf.</spacer>'
 
 # Members menu
 protect.menu.members.title: 'Grundstück - Mitglieder'

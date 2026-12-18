@@ -226,6 +226,8 @@ protect.flag.ice-melt.name: '<smallcaps>Ice melting</smallcaps>'
 protect.flag.ice-melt.description: '<spacer>Whether ice may melt from light or heat on the protection.</spacer>'
 protect.flag.block-gravity.name: '<smallcaps>Block gravity</smallcaps>'
 protect.flag.block-gravity.description: '<spacer>Whether blocks may fall due to gravity on the protection.</spacer>'
+protect.flag.brittle-ice-break.name: '<smallcaps>Brittle ice</smallcaps>'
+protect.flag.brittle-ice-break.description: '<spacer>Whether brittle ice may crack and break on your protection.</spacer>'
 
 # Members menu
 protect.menu.members.title: 'Protection - Members'

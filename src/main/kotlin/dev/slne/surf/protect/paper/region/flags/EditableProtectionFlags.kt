@@ -2,7 +2,10 @@ package dev.slne.surf.protect.paper.region.flags
 
 import com.sk89q.worldguard.protection.flags.Flags
 import com.sk89q.worldguard.protection.flags.StateFlag
+import dev.slne.surf.protect.paper.util.BRITTLE_ICE_KEY
 import dev.slne.surf.protect.paper.util.translateProtectColored
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.inventory.ItemType
@@ -10,13 +13,17 @@ import org.bukkit.inventory.ItemType
 /**
  * The flags players can edit in the flags menu. Name and description are the texts
  * `protect.flag.<entry-name>.name` and `.description`, e.g. `protect.flag.chest-access.name`.
+ *
+ * New protections get [initialState]. [unsetState] is the state shown in the menu while the
+ * flag is not set on a region, e.g. on a protection created before the flag existed.
  */
 @Suppress("UnstableApiUsage")
 enum class EditableProtectionFlags(
     val icon: ItemType,
     val flag: StateFlag,
     val initialState: StateFlag.State?,
-    val isPlayerRelated: Boolean = false
+    val isPlayerRelated: Boolean = false,
+    val unsetState: StateFlag.State = initialState ?: StateFlag.State.ALLOW
 ) {
     CHEST_ACCESS(
         icon = ItemType.CHEST,
@@ -184,6 +191,14 @@ enum class EditableProtectionFlags(
         icon = ItemType.GRAVEL,
         flag = ProtectionFlagsRegistry.SURF_BLOCK_GRAVITY,
         initialState = StateFlag.State.ALLOW
+    ),
+    BRITTLE_ICE_BREAK(
+        // Looked up by key, because the build API predates brittle ice (added in 26.4)
+        icon = RegistryAccess.registryAccess().getRegistry(RegistryKey.ITEM).get(BRITTLE_ICE_KEY)
+            ?: ItemType.BLUE_ICE,
+        flag = ProtectionFlagsRegistry.SURF_BRITTLE_ICE_BREAK,
+        initialState = StateFlag.State.DENY,
+        unsetState = StateFlag.State.ALLOW
     );
 
     private val keyPrefix = "protect.flag.${name.lowercase().replace('_', '-')}"

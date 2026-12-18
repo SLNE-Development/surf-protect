@@ -18,6 +18,7 @@ import io.papermc.paper.math.Position
 import org.bukkit.Bukkit
 import org.bukkit.ChunkSnapshot
 import org.bukkit.Location
+import org.bukkit.NamespacedKey
 import org.bukkit.World
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Player
@@ -27,6 +28,12 @@ import kotlin.math.roundToLong
 import kotlin.math.sign
 import com.sk89q.worldedit.util.Location as WorldEditLocation
 import com.sk89q.worldedit.world.World as WorldEditWorld
+
+/**
+ * Key of the brittle ice block and item (since 26.4). Used instead of `Material.BRITTLE_ICE`,
+ * which the Paper API the plugin is built against does not have yet.
+ */
+val BRITTLE_ICE_KEY = NamespacedKey.minecraft("brittle_ice")
 
 /**
  * Calculates the approximate center point of a protected region.
