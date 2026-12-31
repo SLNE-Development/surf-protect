@@ -35,10 +35,6 @@ data class Marker(
     @Volatile
     private var restored = false
 
-    init {
-        MarkerCache.put(this)
-    }
-
     fun isRestored(): Boolean = restored
 
     suspend fun place() {
