@@ -30,6 +30,7 @@ import dev.slne.surf.protect.paper.region.settings.ProtectionSettings
 import dev.slne.surf.protect.paper.region.structure.StructureFootprint
 import dev.slne.surf.protect.paper.region.structure.StructureSurcharge
 import dev.slne.surf.protect.paper.region.visual.Marker
+import dev.slne.surf.protect.paper.region.visual.MarkerCache
 import dev.slne.surf.protect.paper.region.visual.QuickHull
 import dev.slne.surf.protect.paper.region.visual.Trail
 import dev.slne.surf.protect.paper.region.visual.visualizer.ProtectionVisualizerManager
@@ -150,32 +151,24 @@ class ProtectionRegion(
         }
 
         val candidate = Marker(WeakReference(world), this, pos, previousData)
-        if (!updateHullPreview(candidate)) return null
+        tmpBuffer.clear()
+        tmpBuffer.addAll(markers)
+        tmpBuffer.add(candidate)
+        val preview = ObjectLinkedOpenHashSet<Marker>(QuickHull.compute(tmpBuffer))
+        if (candidate !in preview) return null
 
-        // Check overlap state when not expanding
-        if (!isExpanding && offerAccepting() == RegionCreationState.OVERLAPPING) {
-            handleTrails()
-            restoreHull()
+        // Existing corners are loaded without checking an incomplete expansion.
+        if (!isExpanding && offerAccepting(preview) == RegionCreationState.OVERLAPPING) {
             return null
         }
 
+        hull = preview
         markers.add(candidate)
+        MarkerCache.put(candidate)
         plugin.launch { candidate.place() }
         handleTrails()
 
         return candidate
-    }
-
-    private fun updateHullPreview(candidate: Marker): Boolean {
-        tmpBuffer.clear()
-        tmpBuffer.addAll(markers)
-        tmpBuffer.add(candidate)
-        val preview = QuickHull.compute(tmpBuffer)
-        return if (preview.contains(candidate)) {
-            hull.clear()
-            hull.addAll(preview)
-            true
-        } else false
     }
 
     private fun restoreHull() {
@@ -201,18 +194,22 @@ class ProtectionRegion(
         }
     }
 
-    private fun offerAccepting(): RegionCreationState {
+    private fun replaceOffer(region: TempProtectionRegion?) {
         offerVersion.incrementAndGet()
         lastOffer = null
+        tempRegion = region
+    }
 
-        if (hull.size < config.markers.minAmount) {
-            protectionUser.sendMessage { language -> Messages.Protecting.moreMarkers(language, hull.size) }
-            tempRegion = null
+    private fun offerAccepting(preview: Set<Marker>? = null): RegionCreationState {
+        val corners = preview ?: hull
+        if (corners.size < config.markers.minAmount) {
+            protectionUser.sendMessage { language -> Messages.Protecting.moreMarkers(language, corners.size) }
+            replaceOffer(null)
             return RegionCreationState.MORE_MARKERS_NEEDED
         }
 
         val vectors = mutableObjectListOf<BlockVector2>()
-        for (marker in hull) {
+        for (marker in corners) {
             vectors.add(marker.toBlockVector2())
         }
 
@@ -278,16 +275,21 @@ class ProtectionRegion(
         region.setFlag(ProtectionFlagsRegistry.SURF_PROTECTION, StateFlag.State.ALLOW)
 
 
-        val tmpRegion = TempProtectionRegion(world, region, manager).also { tempRegion = it }
+        val tmpRegion = TempProtectionRegion(world, region, manager)
         val tmpVolume = tmpRegion.volume
         if (expandingProtection != null) {
             tmpRegion.effectiveVolume = region.addedArea(expandingProtection)
         }
 
+        // A rejected placement must leave the current offer and any pending calculation intact.
+        if (tmpRegion.overlapsUnownedRegion(protectionUser.localPlayer)) {
+            if (preview == null) replaceOffer(tmpRegion)
+            protectionUser.sendTranslated("protect.create.overlapping")
+            return RegionCreationState.OVERLAPPING
+        }
+
+        replaceOffer(tmpRegion)
         return when {
-            tmpRegion.overlapsUnownedRegion(protectionUser.localPlayer) -> RegionCreationState.OVERLAPPING.also {
-                protectionUser.sendTranslated("protect.create.overlapping")
-            }
 
             tmpVolume <= config.area.minBlocks -> RegionCreationState.TOO_SMALL.also {
                 protectionUser.sendTranslated("protect.create.too-small")
