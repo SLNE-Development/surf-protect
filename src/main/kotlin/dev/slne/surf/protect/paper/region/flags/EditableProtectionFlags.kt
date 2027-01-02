@@ -10,13 +10,17 @@ import org.bukkit.inventory.ItemType
 /**
  * The flags players can edit in the flags menu. Name and description are the texts
  * `protect.flag.<entry-name>.name` and `.description`, e.g. `protect.flag.chest-access.name`.
+ *
+ * New protections get [initialState]. [unsetState] is the state shown in the menu while the
+ * flag is not set on a region, e.g. on a protection created before the flag existed.
  */
 @Suppress("UnstableApiUsage")
 enum class EditableProtectionFlags(
     val icon: ItemType,
     val flag: StateFlag,
     val initialState: StateFlag.State?,
-    val isPlayerRelated: Boolean = false
+    val isPlayerRelated: Boolean = false,
+    val unsetState: StateFlag.State = initialState ?: StateFlag.State.ALLOW
 ) {
     CHEST_ACCESS(
         icon = ItemType.CHEST,
@@ -184,6 +188,12 @@ enum class EditableProtectionFlags(
         icon = ItemType.GRAVEL,
         flag = ProtectionFlagsRegistry.SURF_BLOCK_GRAVITY,
         initialState = StateFlag.State.ALLOW
+    ),
+    BRITTLE_ICE_BREAK(
+        icon = ItemType.BRITTLE_ICE,
+        flag = ProtectionFlagsRegistry.SURF_BRITTLE_ICE_BREAK,
+        initialState = StateFlag.State.DENY,
+        unsetState = StateFlag.State.ALLOW
     );
 
     private val keyPrefix = "protect.flag.${name.lowercase().replace('_', '-')}"

@@ -8,6 +8,7 @@ import dev.slne.surf.protect.paper.region.flags.ProtectionFlagsRegistry
 import dev.slne.surf.protect.paper.util.getProtectedRegions
 import dev.slne.surf.protect.paper.util.isGlobalRegion
 import org.bukkit.Location
+import org.bukkit.Material
 import org.bukkit.Tag
 import org.bukkit.block.Block
 import org.bukkit.entity.FallingBlock
@@ -16,6 +17,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.BlockExplodeEvent
+import org.bukkit.event.block.BlockFadeEvent
 import org.bukkit.event.block.BlockFormEvent
 import org.bukkit.event.block.BlockIgniteEvent
 import org.bukkit.event.block.BlockIgniteEvent.IgniteCause
@@ -70,6 +72,26 @@ object RegionListener : Listener {
                 event.isCancelled = true
                 return
             }
+        }
+    }
+
+    /**
+     * Stops brittle ice from cracking and breaking where [ProtectionFlagsRegistry.SURF_BRITTLE_ICE_BREAK]
+     * is denied. Paper calls a [BlockFadeEvent] for every crack stage and for the final break,
+     * whether an entity stood on the ice or a neighbouring brittle ice block broke.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    fun onBrittleIceFade(event: BlockFadeEvent) {
+        val block = event.block
+        if (block.type != Material.BRITTLE_ICE) return
+
+        val denied = block.location.getProtectedRegions().any {
+            (it.getFlag(ProtectionFlagsRegistry.SURF_BRITTLE_ICE_BREAK)
+                ?: StateFlag.State.ALLOW) == StateFlag.State.DENY
+        }
+
+        if (denied) {
+            event.isCancelled = true
         }
     }
 

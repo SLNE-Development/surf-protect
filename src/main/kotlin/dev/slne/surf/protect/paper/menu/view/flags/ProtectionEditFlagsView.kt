@@ -151,7 +151,7 @@ private fun getCurrentState(
         val group = region.getFlag(flag.flag.regionGroupFlag)
         if (group == RegionGroup.MEMBERS) StateFlag.State.DENY else StateFlag.State.ALLOW
     } else {
-        region.getFlag(flag.flag) ?: flag.initialState ?: StateFlag.State.ALLOW
+        region.getFlag(flag.flag) ?: flag.unsetState
     }
 }
 

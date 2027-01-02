@@ -21,6 +21,8 @@ surfPaperPluginApi {
 }
 
 dependencies {
+    // Newer than the Paper API that the surf-api plugin adds (26.3), which has no brittle ice
+    compileOnly(libs.paper.api)
     compileOnly(libs.com.sk89q.worldguard.worldguard.bukkit) {
         isTransitive = true
         exclude("com.google.guava", "guava")

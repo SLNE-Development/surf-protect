@@ -58,6 +58,13 @@ object ProtectionFlagsRegistry {
     @JvmField
     val SURF_CANDLE_INTERACT = StateFlag("surf-candle-interact", false)
 
+    /**
+     * Controls whether brittle ice may crack and break in this region, e.g. when an entity
+     * stands on it. If the flag is not set, it may.
+     */
+    @JvmField
+    val SURF_BRITTLE_ICE_BREAK = StateFlag("brittle-ice-break", true)
+
     fun registerFlags() = with(WorldGuard.getInstance().flagRegistry) {
         register(SURF_PROTECT)
         register(SURF_PROTECT_FLAG)
@@ -68,5 +75,6 @@ object ProtectionFlagsRegistry {
         register(CONCRETE_FORM)
         register(SURF_BLOCK_GRAVITY)
         register(SURF_CANDLE_INTERACT)
+        register(SURF_BRITTLE_ICE_BREAK)
     }
 }
