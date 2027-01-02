@@ -1,8 +1,10 @@
 [versions]
 com-sk89q-worldguard-worldguard-bukkit = "7.1.0-SNAPSHOT"
 surf-core = "3.+"
+paper-api = "26.4.build.+"
 
 [libraries]
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
 com-sk89q-worldguard-worldguard-bukkit = { module = "com.sk89q.worldguard:worldguard-bukkit", version.ref = "com-sk89q-worldguard-worldguard-bukkit" }
 surf-core-api-paper = { module = "dev.slne.surf.core:surf-core-api-paper", version.ref = "surf-core" }
 surf-core-i18n = { module = "dev.slne.surf.core:surf-core-i18n", version.ref = "surf-core" }

@@ -5,10 +5,10 @@ import com.sk89q.worldguard.protection.flags.Flags
 import com.sk89q.worldguard.protection.flags.StateFlag
 import dev.slne.surf.api.paper.util.namespacedKey
 import dev.slne.surf.protect.paper.region.flags.ProtectionFlagsRegistry
-import dev.slne.surf.protect.paper.util.BRITTLE_ICE_KEY
 import dev.slne.surf.protect.paper.util.getProtectedRegions
 import dev.slne.surf.protect.paper.util.isGlobalRegion
 import org.bukkit.Location
+import org.bukkit.Material
 import org.bukkit.Tag
 import org.bukkit.block.Block
 import org.bukkit.entity.FallingBlock
@@ -83,7 +83,7 @@ object RegionListener : Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     fun onBrittleIceFade(event: BlockFadeEvent) {
         val block = event.block
-        if (block.type.key != BRITTLE_ICE_KEY) return
+        if (block.type != Material.BRITTLE_ICE) return
 
         val denied = block.location.getProtectedRegions().any {
             (it.getFlag(ProtectionFlagsRegistry.SURF_BRITTLE_ICE_BREAK)

@@ -2,10 +2,7 @@ package dev.slne.surf.protect.paper.region.flags
 
 import com.sk89q.worldguard.protection.flags.Flags
 import com.sk89q.worldguard.protection.flags.StateFlag
-import dev.slne.surf.protect.paper.util.BRITTLE_ICE_KEY
 import dev.slne.surf.protect.paper.util.translateProtectColored
-import io.papermc.paper.registry.RegistryAccess
-import io.papermc.paper.registry.RegistryKey
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.inventory.ItemType
@@ -193,9 +190,7 @@ enum class EditableProtectionFlags(
         initialState = StateFlag.State.ALLOW
     ),
     BRITTLE_ICE_BREAK(
-        // Looked up by key, because the build API predates brittle ice (added in 26.4)
-        icon = RegistryAccess.registryAccess().getRegistry(RegistryKey.ITEM).get(BRITTLE_ICE_KEY)
-            ?: ItemType.BLUE_ICE,
+        icon = ItemType.BRITTLE_ICE,
         flag = ProtectionFlagsRegistry.SURF_BRITTLE_ICE_BREAK,
         initialState = StateFlag.State.DENY,
         unsetState = StateFlag.State.ALLOW
